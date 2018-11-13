@@ -1,9 +1,9 @@
-analyze
 bulkcheck
-chmorph
 example
 hunspell
+hunspell-analyze
+hunspell-chmorph
+hunspell-munch
+hunspell-unmunch
 hunzip
 hzip
-munch
-unmunch

@@ -65,7 +65,7 @@ fi
 shopt -s expand_aliases
 
 : "${HUNSPELL:=$SCRIPT_DIR/../src/tools/hunspell}"
-: "${ANALYZE:=$SCRIPT_DIR/../src/tools/analyze}"
+: "${ANALYZE:=$SCRIPT_DIR/../src/tools/hunspell-analyze}"
 : "${LIBTOOL:=$SCRIPT_DIR/../libtool}"
 libtool=($LIBTOOL)
 alias hunspell='"${libtool[@]}" --mode=execute "$HUNSPELL"'

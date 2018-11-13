@@ -1,6 +1,6 @@
 #!/bin/sh
 DIR="$(dirname "$0")"
-ANALYZE="${ANALYZE:-$DIR/../src/tools/analyze}"
+ANALYZE="${ANALYZE:-$DIR/../src/tools/hunspell-analyze}"
 LIBTOOL="${LIBTOOL:-$DIR/../libtool}"
 out=$($LIBTOOL --mode=execute "$ANALYZE" "$DIR/gh1044.aff" "$DIR/gh1044.dic" "$DIR/gh1044.words" 2>&1)
 rc=$?

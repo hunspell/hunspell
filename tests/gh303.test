@@ -8,7 +8,7 @@
 DIR="$(dirname "$0")"
 SRCDIR="$(cd "$DIR" && pwd)"
 TOOLS="$SRCDIR/../src/tools"
-CHMORPH="${CHMORPH:-$TOOLS/chmorph}"
+CHMORPH="${CHMORPH:-$TOOLS/hunspell-chmorph}"
 LIBTOOL="${LIBTOOL:-$DIR/../libtool}"
 
 WORK=$(mktemp -d) || exit 1
