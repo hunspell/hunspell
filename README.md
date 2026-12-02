@@ -89,6 +89,10 @@ For Ubuntu:
 
     sudo apt install autoconf automake autopoint libtool
 
+For openSUSE:
+
+    sudo zypper install autoconf automake gettext-tools libtool
+
 Then run the following commands:
 
     autoreconf -vfi
@@ -116,6 +120,10 @@ Optional developer packages:
 In Ubuntu, the packages are:
 
     libncurses5-dev libreadline-dev
+
+In openSUSE, the packages are:
+
+    ncurses-devel readline-devel
 
 # Compiling on OSX and macOS
 
