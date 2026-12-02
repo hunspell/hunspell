@@ -70,6 +70,7 @@
 
 #include <cstdlib>
 #include <cstring>
+#include <cstdint>
 #include <cstdio>
 #include <cctype>
 #include <chrono>
@@ -2058,30 +2059,60 @@ int SuggestMgr::ngram(int n,
   // 65535 bytes (the limit of hentry::blen)
   int nscore = 0, ns, l1 = static_cast<int>(su1.size()), l2 = static_cast<int>(su2.size());
 
+  // Require w_char to be exactly 16 bits with no padding, so two adjacent
+  // values can be compared as one 32-bit value.
+  static_assert(sizeof(w_char) == 2 &&
+                sizeof(w_char) * 2 == sizeof(std::uint32_t),
+                "packed n-gram comparison requires two-byte w_char");
+  const auto pair_equal = [](const w_char* query, const w_char* candidate) {
+    std::uint32_t query_pair;
+    std::uint32_t candidate_pair;
+    std::memcpy(&query_pair, query, sizeof(query_pair));
+    std::memcpy(&candidate_pair, candidate, sizeof(candidate_pair));
+    return query_pair == candidate_pair;
+  };
   if (l2 == 0)
     return 0;
+  const int weighted = (opt & NGRAM_WEIGHTED) ? 1 : 0;
   for (int j = 1; j <= n; j++) {
     ns = 0;
-    for (int i = 0; i <= (l1 - j); i++) {
-      int k = 0;
-      for (int l = 0; l <= (l2 - j); l++) {
-        for (k = 0; k < j; k++) {
-          if (su1[i + k] != su2[l + k])
-            break;
-        }
-        if (k == j) {
-          ns++;
-          break;
-        }
+    if (j == 1) {
+      for (int i = 0; i < l1; i++) {
+        const w_char query_char = su1[i];
+        unsigned found = 0;
+        for (const w_char candidate_char : su2)
+          found |= static_cast<unsigned>(candidate_char == query_char);
+        const int miss = weighted & static_cast<int>(found ^ 1u);
+        const int side = static_cast<int>((i == 0) | (i == l1 - 1));
+        ns += static_cast<int>(found) - miss - (miss & side);  // side weight
       }
-      if (k != j && opt & NGRAM_WEIGHTED) {
-        ns--;
-        if (i == 0 || i == l1 - j)
-          ns--;  // side weight
+    } else {
+      for (int i = 0; i <= (l1 - j); i++) {
+        bool matched = false;
+        for (int l = 0; l <= (l2 - j); l++) {
+          const auto* query = su1.data() + i;
+          const auto* candidate = su2.data() + l;
+          const int last = j - 2;
+          if (!pair_equal(query + last, candidate + last))
+            continue;
+          // For odd lengths the last pair overlaps the preceding pair.
+          matched = true;
+          for (int k = 0; k < last; k += 2)
+            matched &= pair_equal(query + k, candidate + k);
+          if (matched) {
+            ns++;
+            break;
+          }
+        }
+        if (!matched && weighted) {
+          ns--;
+          if (i == 0 || i == l1 - j)
+            ns--;  // side weight
+        }
       }
     }
     nscore = nscore + ns;
-    if (ns < 2 && !(opt & NGRAM_WEIGHTED))
+    if (ns < 2 && !weighted)
       break;
   }
 
