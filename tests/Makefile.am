@@ -4,7 +4,7 @@ SUBDIRS = suggestiontest
 
 AM_CPPFLAGS = -I$(top_srcdir)/src/hunspell -I$(top_builddir)/src/hunspell $(HUNSPELL_STATIC_DEFINE)
 
-check_PROGRAMS = gh1032 gh1058 gh1155 gh1055 gh616_api
+check_PROGRAMS = gh1032 gh1058 gh1155 gh1174 gh1055 gh616_api
 gh1032_SOURCES = gh1032.cxx
 gh1032_LDADD = $(top_builddir)/src/hunspell/libhunspell-1.7.la
 gh1058_SOURCES = gh1058.cxx
@@ -15,6 +15,8 @@ gh616_api_SOURCES = gh616.cxx
 gh616_api_LDADD = $(top_builddir)/src/hunspell/libhunspell-1.7.la
 gh1155_SOURCES = gh1155.cxx
 gh1155_LDADD = $(top_builddir)/src/hunspell/libhunspell-1.7.la
+gh1174_SOURCES = gh1174.cxx
+gh1174_LDADD = $(top_builddir)/src/hunspell/libhunspell-1.7.la
 
 TEST_EXTENSIONS = .dic
 AM_TESTS_ENVIRONMENT = export HUNSPELL=$(top_builddir)/src/tools/hunspell; \
@@ -170,6 +172,7 @@ gh353.dic \
 gh1032.test \
 gh1058.test \
 gh1155.test \
+gh1174.test \
 gh1055.test \
 gh616.test \
 gh1002.dic \
@@ -227,6 +230,11 @@ gh1155.cxx \
 gh1155.aff \
 gh1155.dic \
 gh1155.test \
+gh1174.cxx \
+gh1174.aff \
+gh1174_cp.aff \
+gh1174.dic \
+gh1174.test \
 test.sh \
 affixes.aff \
 affixes.dic \
