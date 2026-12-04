@@ -154,6 +154,10 @@ class HashMgr {
   bool parse_aliasm(const std::string& line, FileMgr* af);
   bool parse_reptable(const std::string& line, FileMgr* af);
   void remove_forbidden_flag(const std::string& word);
+  std::string stored_form(const std::string& word) const;
+  std::string hidden_capitalized_form(const std::string& word);
+  void add_forbidden_flag(struct hentry* dp, bool onlyupcase);
+  void clear_forbidden_flag(struct hentry* dp, bool onlyupcase);
   void free_table();
   void release_flags(unsigned short* astr, bool owned);
 
