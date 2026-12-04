@@ -512,16 +512,52 @@ size_t HashMgr::get_clen_and_captype(const std::string& word, int* captype) {
   return get_clen_and_captype(word, captype, workbuf);
 }
 
-// remove word (personal dictionary function for standalone applications)
-int HashMgr::remove(const std::string& word) {
-  struct hentry* dp = lookup(word.c_str(), word.size());
-  if (!dp) {
-    // Affixed forms need their own entry to override the generating rule.
-    if (add(word))
-      return 1;
-    dp = lookup(word.c_str(), word.size());
+// the form add_word() stores a word under: without IGNORE characters and
+// reversed with COMPLEXPREFIXES
+std::string HashMgr::stored_form(const std::string& word) const {
+  std::string stored(word);
+  if (!ignorechars.empty()) {
+    if (utf8)
+      remove_ignored_chars_utf(stored, ignorechars_utf16);
+    else
+      remove_ignored_chars(stored, ignorechars);
   }
-  while (dp) {
+  if (complexprefixes) {
+    if (utf8)
+      reverseword_utf(stored);
+    else
+      reverseword(stored);
+  }
+  return stored;
+}
+
+// the stored form of the hidden capitalized homonym that
+// add_hidden_capitalized_word() may add for a word, or an empty string
+std::string HashMgr::hidden_capitalized_form(const std::string& word) {
+  int captype;
+  std::vector<w_char> w;
+  get_clen_and_captype(word, &captype, w);
+  if (captype != HUHCAP && captype != HUHINITCAP && captype != ALLCAP)
+    return std::string();
+  std::string capitalized;
+  if (utf8) {
+    mkallsmall_utf(w, langnum);
+    mkinitcap_utf(w, langnum);
+    u16_u8(capitalized, w);
+  } else {
+    capitalized = word;
+    mkallsmall(capitalized, csconv);
+    mkinitcap(capitalized, csconv);
+  }
+  return stored_form(capitalized);
+}
+
+// add the forbidden flag to an entry and its homonyms, or with onlyupcase,
+// only to the hidden capitalized ones
+void HashMgr::add_forbidden_flag(struct hentry* dp, bool onlyupcase) {
+  for (; dp; dp = dp->next_homonym) {
+    if (onlyupcase && !(dp->astr && TESTAFF(dp->astr, ONLYUPCASEFLAG, dp->alen)))
+      continue;
     if ((dp->alen == 0 || !TESTAFF(dp->astr, forbiddenword, dp->alen)) &&
         dp->alen < std::numeric_limits<short>::max()) {
       auto flags = new unsigned short[dp->alen + 1];
@@ -534,17 +570,15 @@ int HashMgr::remove(const std::string& word) {
       dp->var |= H_OPT_OWNFLAGS;
       std::sort(flags, flags + dp->alen);
     }
-    dp = dp->next_homonym;
   }
-  return 0;
 }
 
-/* remove forbidden flag to add a personal word to the hash */
-void HashMgr::remove_forbidden_flag(const std::string& word) {
-  struct hentry* dp = lookup(word.c_str(), word.size());
-  if (!dp)
-    return;
-  while (dp) {
+// remove the forbidden flag from an entry and its homonyms, or with
+// onlyupcase, only from the hidden capitalized ones
+void HashMgr::clear_forbidden_flag(struct hentry* dp, bool onlyupcase) {
+  for (; dp; dp = dp->next_homonym) {
+    if (onlyupcase && !(dp->astr && TESTAFF(dp->astr, ONLYUPCASEFLAG, dp->alen)))
+      continue;
     if (dp->astr && TESTAFF(dp->astr, forbiddenword, dp->alen)) {
       if (dp->alen == 1) {
         release_flags(dp->astr, dp->var & H_OPT_OWNFLAGS);
@@ -564,8 +598,35 @@ void HashMgr::remove_forbidden_flag(const std::string& word) {
         dp->var |= H_OPT_OWNFLAGS;
       }
     }
-    dp = dp->next_homonym;
   }
+}
+
+// remove word (personal dictionary function for standalone applications)
+int HashMgr::remove(const std::string& word) {
+  // look the word up in the form add_word() stores it
+  std::string stored = stored_form(word);
+  struct hentry* dp = lookup(stored.c_str(), stored.size());
+  if (!dp) {
+    // Affixed forms need their own entry to override the generating rule.
+    if (add(word))
+      return 1;
+    dp = lookup(stored.c_str(), stored.size());
+  }
+  add_forbidden_flag(dp, false);
+  // forbid also the hidden capitalized homonym accepting the all-caps form
+  std::string hidden = hidden_capitalized_form(word);
+  if (!hidden.empty())
+    add_forbidden_flag(lookup(hidden.c_str(), hidden.size()), true);
+  return 0;
+}
+
+/* remove forbidden flag to add a personal word to the hash */
+void HashMgr::remove_forbidden_flag(const std::string& word) {
+  std::string stored = stored_form(word);
+  clear_forbidden_flag(lookup(stored.c_str(), stored.size()), false);
+  std::string hidden = hidden_capitalized_form(word);
+  if (!hidden.empty())
+    clear_forbidden_flag(lookup(hidden.c_str(), hidden.size()), true);
 }
 
 // add a custom dic. word to the hash table (public)
