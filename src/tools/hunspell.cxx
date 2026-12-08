@@ -680,6 +680,23 @@ bool check(Hunspell** pMS, int* d, const std::string& token, int* info, std::str
   return false;
 }
 
+static size_t trailing_dots(const std::string& text) {
+  size_t last = text.find_last_not_of('.');
+  return last == std::string::npos ? text.size() : text.size() - last - 1;
+}
+
+// suggestions for a word, each ending in at least as many dots as the word
+static std::vector<std::string> suggest_keeping_dots(Hunspell* pMS, const std::string& word) {
+  std::vector<std::string> wlst = pMS->suggest(word);
+  size_t dots = trailing_dots(word);
+  for (auto& suggestion : wlst) {
+    size_t have = trailing_dots(suggestion);
+    if (have < dots)
+      suggestion.append(dots - have, '.');
+  }
+  return wlst;
+}
+
 static bool is_zipped_odf(TextParser* parser, const char* extension) {
   // ODFParser and not flat ODF
   return dynamic_cast<ODFParser*>(parser) && (extension && extension[0] != 'f');
@@ -961,7 +978,7 @@ nextline:
             if (!check(pMS, &d, parser->get_word(token), &info, nullptr)) {
               bad = 1;
               std::vector<std::string> wlst =
-                  pMS[d]->suggest(chenc(parser->get_word(token), io_enc, dic_enc[d]));
+                  suggest_keeping_dots(pMS[d], chenc(parser->get_word(token), io_enc, dic_enc[d]));
               if (!wlst.empty()) {
                 std::string best_io = chenc(wlst[0], dic_enc[d], io_enc);
                 std::string orig_token(token);
@@ -1075,7 +1092,7 @@ nextline:
               prev_byte_offset = byte_offset;
               prev_char_offset = char_offset;
               std::vector<std::string> wlst =
-                pMS[d]->suggest(chenc(token, io_enc, dic_enc[d]));
+                suggest_keeping_dots(pMS[d], chenc(token, io_enc, dic_enc[d]));
               for (auto& j : wlst) {
                 j = chenc(j, dic_enc[d], io_enc);
               }
@@ -1119,7 +1136,7 @@ nextline:
               prev_byte_offset = byte_offset;
               prev_char_offset = char_offset;
               std::vector<std::string> wlst =
-                pMS[d]->suggest(chenc(token, io_enc, dic_enc[d]));
+                suggest_keeping_dots(pMS[d], chenc(token, io_enc, dic_enc[d]));
               for (auto& j : wlst) {
                 j = chenc(j, dic_enc[d], ui_enc);
               }
@@ -1673,7 +1690,7 @@ int interactive_line(TextParser* parser,
       dialogscreen(parser, token, filename, info, wlst);  // preview
       refresh();
       std::string dicbuf = chenc(parser->get_word(token), io_enc, dic_enc[d]);
-      wlst = pMS[d]->suggest(mystrrep(dicbuf, ENTITY_APOS, "'").c_str());
+      wlst = suggest_keeping_dots(pMS[d], mystrrep(dicbuf, ENTITY_APOS, "'"));
       if (wlst.empty()) {
         dialogexit = dialog(parser, pMS[d], token, filename, wlst, info);
       } else {
