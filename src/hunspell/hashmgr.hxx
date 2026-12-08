@@ -155,6 +155,8 @@ class HashMgr {
   bool parse_reptable(const std::string& line, FileMgr* af);
   void remove_forbidden_flag(const std::string& word);
   std::string stored_form(const std::string& word) const;
+  size_t stored_form_in_place(std::string& word, size_t wcl) const;
+  std::string capitalized_form(const std::string& word) const;
   std::string hidden_capitalized_form(const std::string& word);
   void add_forbidden_flag(struct hentry* dp, bool onlyupcase);
   void clear_forbidden_flag(struct hentry* dp, bool onlyupcase);

@@ -196,32 +196,15 @@ int HashMgr::add_word(const std::string& in_word,
   std::string* desc_copy = nullptr;
   if ((!ignorechars.empty() && !has_no_ignored_chars(in_word, ignorechars)) || complexprefixes) {
     word_copy = new std::string(in_word);
+    wcl = stored_form_in_place(*word_copy, wcl);
 
-    if (!ignorechars.empty()) {
-      if (utf8) {
-        wcl = remove_ignored_chars_utf(*word_copy, ignorechars_utf16);
-      } else {
-        remove_ignored_chars(*word_copy, ignorechars);
-      }
-    }
-
-    if (complexprefixes) {
+    if (complexprefixes && in_desc && aliasm.empty()) {
+      desc_copy = new std::string(*in_desc);
       if (utf8)
-        wcl = reverseword_utf(*word_copy);
+        reverseword_utf(*desc_copy);
       else
-        reverseword(*word_copy);
-
-      if (in_desc && aliasm.empty()) {
-        desc_copy = new std::string(*in_desc);
-
-        if (complexprefixes) {
-          if (utf8)
-            reverseword_utf(*desc_copy);
-          else
-            reverseword(*desc_copy);
-        }
-        desc = desc_copy;
-      }
+        reverseword(*desc_copy);
+      desc = desc_copy;
     }
 
     word = word_copy;
@@ -474,21 +457,7 @@ int HashMgr::add_hidden_capitalized_word(const std::string& word,
       memcpy(flags2, flags, flagslen * sizeof(unsigned short));
       std::sort(flags2, flags2 + flagslen + 1);
     }
-    if (utf8) {
-      std::string st;
-      std::vector<w_char> w;
-      u8_u16(w, word);
-      mkallsmall_utf(w, langnum);
-      mkinitcap_utf(w, langnum);
-      u16_u8(st, w);
-      return add_word(st, wcl, flags2, flagslen + 1, dp, true, INITCAP, false);
-    } else {
-      std::string new_word(word);
-      mkallsmall(new_word, csconv);
-      mkinitcap(new_word, csconv);
-      int ret = add_word(new_word, wcl, flags2, flagslen + 1, dp, true, INITCAP, false);
-      return ret;
-    }
+    return add_word(capitalized_form(word), wcl, flags2, flagslen + 1, dp, true, INITCAP, false);
   }
   return 0;
 }
@@ -516,31 +485,34 @@ size_t HashMgr::get_clen_and_captype(const std::string& word, int* captype) {
 // reversed with COMPLEXPREFIXES
 std::string HashMgr::stored_form(const std::string& word) const {
   std::string stored(word);
-  if (!ignorechars.empty()) {
-    if (utf8)
-      remove_ignored_chars_utf(stored, ignorechars_utf16);
-    else
-      remove_ignored_chars(stored, ignorechars);
-  }
-  if (complexprefixes) {
-    if (utf8)
-      reverseword_utf(stored);
-    else
-      reverseword(stored);
-  }
+  stored_form_in_place(stored, 0);
   return stored;
 }
 
-// the stored form of the hidden capitalized homonym that
-// add_hidden_capitalized_word() may add for a word, or an empty string
-std::string HashMgr::hidden_capitalized_form(const std::string& word) {
-  int captype;
-  std::vector<w_char> w;
-  get_clen_and_captype(word, &captype, w);
-  if (captype != HUHCAP && captype != HUHINITCAP && captype != ALLCAP)
-    return std::string();
+// convert a word in place to its stored form, returning its new length in characters in UTF-8
+// mode and wcl unchanged otherwise
+size_t HashMgr::stored_form_in_place(std::string& word, size_t wcl) const {
+  if (!ignorechars.empty()) {
+    if (utf8)
+      wcl = remove_ignored_chars_utf(word, ignorechars_utf16);
+    else
+      remove_ignored_chars(word, ignorechars);
+  }
+  if (complexprefixes) {
+    if (utf8)
+      wcl = reverseword_utf(word);
+    else
+      reverseword(word);
+  }
+  return wcl;
+}
+
+// the word in lower case with its first letter capitalized
+std::string HashMgr::capitalized_form(const std::string& word) const {
   std::string capitalized;
   if (utf8) {
+    std::vector<w_char> w;
+    u8_u16(w, word);
     mkallsmall_utf(w, langnum);
     mkinitcap_utf(w, langnum);
     u16_u8(capitalized, w);
@@ -549,7 +521,17 @@ std::string HashMgr::hidden_capitalized_form(const std::string& word) {
     mkallsmall(capitalized, csconv);
     mkinitcap(capitalized, csconv);
   }
-  return stored_form(capitalized);
+  return capitalized;
+}
+
+// the stored form of the hidden capitalized homonym that
+// add_hidden_capitalized_word() may add for a word, or an empty string
+std::string HashMgr::hidden_capitalized_form(const std::string& word) {
+  int captype;
+  get_clen_and_captype(word, &captype);
+  if (captype != HUHCAP && captype != HUHINITCAP && captype != ALLCAP)
+    return std::string();
+  return stored_form(capitalized_form(word));
 }
 
 // add the forbidden flag to an entry and its homonyms, or with onlyupcase,
