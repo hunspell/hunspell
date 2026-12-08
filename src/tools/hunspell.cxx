@@ -642,21 +642,23 @@ char* scanline(const char* message) {
 
 // check words in the dictionaries (and set first checked dictionary)
 bool check(Hunspell** pMS, int* d, const std::string& token, int* info, std::string* root) {
+  std::string word(token);
+  mystrrep(word, ENTITY_APOS, "'");
+  if (checkapos && word.find('\'') != std::string::npos)
+    return false;
   int fit = -1;
   for (int i = 0; i < dmax; ++i) {
-    // a word with a character that the encoding of the dictionary lacks
-    // is not in the dictionary
-    bool unconvertible = false;
-    std::string buf = chenc(token, io_enc, dic_enc[*d], nullptr, &unconvertible);
-    if (!unconvertible && fit == -1)
-      fit = *d;
-    mystrrep(buf, ENTITY_APOS, "'");
-    if (checkapos && buf.find('\'') != std::string::npos)
-      return false;
+    std::string buf(word);
     // 8-bit encoded dictionaries need ASCII apostrophes (eg. English
     // dictionaries)
     if (strcmp(dic_enc[*d], "UTF-8") != 0)
       mystrrep(buf, UTF8_APOS, "'");
+    // a word with a character that the encoding of the dictionary lacks
+    // is not in the dictionary
+    bool unconvertible = false;
+    buf = chenc(buf, io_enc, dic_enc[*d], nullptr, &unconvertible);
+    if (!unconvertible && fit == -1)
+      fit = *d;
     if (!unconvertible &&
         ((pMS[*d]->spell(buf, info, root) &&
           !(warn && (*info & SPELL_WARN))) ||

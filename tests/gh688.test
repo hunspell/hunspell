@@ -30,5 +30,14 @@ if [ "$out" != "$expected" ]; then
     echo "$out"
     exit 1
 fi
+# A U+2019 apostrophe is checked as an ASCII one in the ISO8859-1 dictionary.
+out=$(printf 'don\342\200\231t\n' |
+  $LIBTOOL --mode=execute "$HUNSPELL" -i UTF-8 -d "$DIR/gh688_latin1" -l 2>&1 |
+  tr -d "$CR")
+if [ -n "$out" ]; then
+    echo "FAIL: gh688 apostrophe, got:"
+    echo "$out"
+    exit 1
+fi
 echo "PASS: gh688"
 exit 0
