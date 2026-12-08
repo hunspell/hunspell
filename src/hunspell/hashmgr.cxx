@@ -489,14 +489,13 @@ std::string HashMgr::stored_form(const std::string& word) const {
   return stored;
 }
 
-// convert a word in place to its stored form, returning its new length in characters in UTF-8
-// mode and wcl unchanged otherwise
+// convert a word in place to its stored form, returning its new length in characters
 size_t HashMgr::stored_form_in_place(std::string& word, size_t wcl) const {
   if (!ignorechars.empty()) {
     if (utf8)
       wcl = remove_ignored_chars_utf(word, ignorechars_utf16);
     else
-      remove_ignored_chars(word, ignorechars);
+      wcl = remove_ignored_chars(word, ignorechars);
   }
   if (complexprefixes) {
     if (utf8)
