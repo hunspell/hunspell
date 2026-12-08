@@ -2050,6 +2050,20 @@ std::string SuggestMgr::suggest_gen(const std::vector<std::string>& desc, const 
   return result2;
 }
 
+// Require w_char to be exactly 16 bits with no padding, so two adjacent
+// values can be compared as one 32-bit value.
+static_assert(sizeof(w_char) == 2 &&
+              sizeof(w_char) * 2 == sizeof(std::uint32_t),
+              "packed n-gram comparison requires two-byte w_char");
+
+static bool pair_equal(const w_char* query, const w_char* candidate) {
+  std::uint32_t query_pair;
+  std::uint32_t candidate_pair;
+  std::memcpy(&query_pair, query, sizeof(query_pair));
+  std::memcpy(&candidate_pair, candidate, sizeof(candidate_pair));
+  return query_pair == candidate_pair;
+}
+
 // generate an n-gram score comparing s1 and s2, UTF16 version
 int SuggestMgr::ngram(int n,
                       const std::vector<w_char>& su1,
@@ -2059,18 +2073,6 @@ int SuggestMgr::ngram(int n,
   // 65535 bytes (the limit of hentry::blen)
   int nscore = 0, ns, l1 = static_cast<int>(su1.size()), l2 = static_cast<int>(su2.size());
 
-  // Require w_char to be exactly 16 bits with no padding, so two adjacent
-  // values can be compared as one 32-bit value.
-  static_assert(sizeof(w_char) == 2 &&
-                sizeof(w_char) * 2 == sizeof(std::uint32_t),
-                "packed n-gram comparison requires two-byte w_char");
-  const auto pair_equal = [](const w_char* query, const w_char* candidate) {
-    std::uint32_t query_pair;
-    std::uint32_t candidate_pair;
-    std::memcpy(&query_pair, query, sizeof(query_pair));
-    std::memcpy(&candidate_pair, candidate, sizeof(candidate_pair));
-    return query_pair == candidate_pair;
-  };
   if (l2 == 0)
     return 0;
   const int weighted = (opt & NGRAM_WEIGHTED) ? 1 : 0;
