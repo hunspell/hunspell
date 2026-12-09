@@ -181,7 +181,7 @@ char* privdicname = nullptr;
 const char* currentfilename = nullptr;
 
 int modified;  // modified file sign
-bool multiple_files; // for listing file names in pipe interface
+bool print_filename; // for listing file names in pipe interface
 
 enum {
   NORMAL,
@@ -801,7 +801,7 @@ void pipe_interface(Hunspell** pMS, int format, FILE* fileid, char* filename) {
 
   bool io_is_utf8 = io_enc && strcmp(io_enc, "UTF-8") == 0;
 
-  std::string filename_prefix = (multiple_files) ? filename + std::string(": ") : "";
+  std::string filename_prefix = (print_filename) ? currentfilename + std::string(": ") : "";
 
   const char* extension = (filename) ? basename(filename, '.') : nullptr;
   TextParser* parser = get_parser(format, extension, pMS[0]);
@@ -2021,6 +2021,8 @@ int main(int argc, char** argv) {
   log("START");
 #endif
 
+  print_filename = false;
+
   for (int i = 1; i < argc; i++) {
 #ifdef LOG
     log(argv[i]);
@@ -2066,6 +2068,7 @@ int main(int argc, char** argv) {
       fprintf(stderr, "%s",
               gettext("  -d d[,d2,...]\tuse d (d2 etc.) dictionaries\n"));
       fprintf(stderr, "%s", gettext("  -D\t\tshow available dictionaries\n"));
+      fprintf(stderr, "%s", gettext("  -gH\t\talways print file names\n"));
       fprintf(stderr, "%s", gettext("  -G\t\tprint only correct words or lines\n"));
       fprintf(stderr, "%s", gettext("  -h, --help\tdisplay this help and exit\n"));
       fprintf(stderr, "%s", gettext("  -H\t\tHTML input file format\n"));
@@ -2236,6 +2239,8 @@ int main(int argc, char** argv) {
       */
       if (filter_mode != PIPE)
         filter_mode = AUTO3;
+    } else if ((strcmp(argv[i], "-gH") == 0)) {
+      print_filename = true;
     } else if ((strcmp(argv[i], "-G") == 0)) {
       printgood = 1;
     } else if ((strcmp(argv[i], "-1") == 0)) {
@@ -2268,7 +2273,7 @@ int main(int argc, char** argv) {
     exit(1);
   }
 
-  multiple_files = (arg_files > 0) && (argc - arg_files > 1);
+  print_filename = print_filename || ((arg_files > 0) && (argc - arg_files > 1));
 
   if (printgood && (filter_mode == NORMAL))
     filter_mode = BADWORD;
