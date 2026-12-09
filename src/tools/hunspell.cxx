@@ -2153,7 +2153,7 @@ int main(int argc, char** argv) {
       filter_mode = PIPE;
     } else if ((strcmp(argv[i], "-m") == 0)) {
       /*
-       if -a was used, don't override, i.e. keep ispell compatability
+       if -a was used, don't override, i.e. keep ispell compatibility
        ispell:   Make possible root/affix combinations that aren't in the
        dictionary.
        hunspell: Analyze the words of the input text
@@ -2166,7 +2166,7 @@ int main(int argc, char** argv) {
       nodefaultprivdic = 1;
     } else if ((strcmp(argv[i], "-s") == 0)) {
       /*
-       if -a was used, don't override, i.e. keep ispell compatability
+       if -a was used, don't override, i.e. keep ispell compatibility
        ispell:   Stop itself with a SIGTSTP signal after each line of input.
        hunspell: Stem the words of the input text
       */
@@ -2189,7 +2189,7 @@ int main(int argc, char** argv) {
       filter_mode = BADWORD;
     } else if ((strcmp(argv[i], "-w") == 0)) {
       /*
-       if -a was used, don't override, i.e. keep ispell compatability
+       if -a was used, don't override, i.e. keep ispell compatibility
        ispell:   Specify additional characters that can be part of a word.
        hunspell: Print misspelled words (= lines) from one word/line input
       */
@@ -2197,7 +2197,7 @@ int main(int argc, char** argv) {
         filter_mode = WORDFILTER;
     } else if ((strcmp(argv[i], "-L") == 0)) {
       /*
-       if -a was used, don't override, i.e. keep ispell compatability
+       if -a was used, don't override, i.e. keep ispell compatibility
        ispell:   Number of lines of context to be shown at the bottom of the
        screen
        hunspell: Print lines with misspelled words
@@ -2206,7 +2206,7 @@ int main(int argc, char** argv) {
         filter_mode = BADLINE;
     } else if ((strcmp(argv[i], "-u") == 0)) {
       /*
-       if -a was used, don't override, i.e. keep ispell compatability
+       if -a was used, don't override, i.e. keep ispell compatibility
        ispell: None
        hunspell: Show typical misspellings
       */
@@ -2214,7 +2214,7 @@ int main(int argc, char** argv) {
         filter_mode = AUTO0;
     } else if ((strcmp(argv[i], "-U") == 0)) {
       /*
-       if -a was used, don't override, i.e. keep ispell compatability
+       if -a was used, don't override, i.e. keep ispell compatibility
        ispell: None
        hunspell: Automatic correction of typical misspellings to stdout
       */
@@ -2222,7 +2222,7 @@ int main(int argc, char** argv) {
         filter_mode = AUTO;
     } else if ((strcmp(argv[i], "-u2") == 0)) {
       /*
-       if -a was used, don't override, i.e. keep ispell compatability
+       if -a was used, don't override, i.e. keep ispell compatibility
        ispell: None
        hunspell: Print typical misspellings in sed format
       */
@@ -2230,7 +2230,7 @@ int main(int argc, char** argv) {
         filter_mode = AUTO2;
     } else if ((strcmp(argv[i], "-u3") == 0)) {
       /*
-       if -a was used, don't override, i.e. keep ispell compatability
+       if -a was used, don't override, i.e. keep ispell compatibility
        ispell: None
        hunspell: Print typical misspellings in gcc error format
       */
