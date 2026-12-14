@@ -296,6 +296,7 @@ bool LaTeXParser::next_token(std::string& t) {
             head += 2;
           if (ok)
             return true;
+          continue;
         }
         break;
       case 2:  // comment, labels, etc

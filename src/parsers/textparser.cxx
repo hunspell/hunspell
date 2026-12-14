@@ -213,6 +213,7 @@ bool TextParser::next_token(std::string &t) {
           state = 0;
           if (alloc_token(token, &head, t))
             return true;
+          continue;
         }
         break;
     }

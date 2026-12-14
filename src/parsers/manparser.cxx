@@ -87,6 +87,7 @@ bool ManParser::next_token(std::string& t) {
           state = 2;
           if (alloc_token(token, &head, t))
             return true;
+          continue;
         }
         break;
     }

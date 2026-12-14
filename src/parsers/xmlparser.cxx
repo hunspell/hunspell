@@ -166,6 +166,7 @@ bool XMLParser::next_token(const char* PATTERN[][2],
           // return with the token, except in the case of in-word patterns
           if (alloc_token(token, &head, t))
             return true;
+          continue;
         }
         break;
       case ST_TAG:  // comment, labels, etc

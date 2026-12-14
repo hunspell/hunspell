@@ -1,0 +1,14 @@
+#!/bin/sh
+# In HTML, the quote or tag that directly follows an address is still read as markup.
+DIR="$(dirname "$0")"
+HUNSPELL="${HUNSPELL:-$DIR/../src/tools/hunspell}"
+LIBTOOL="${LIBTOOL:-$DIR/../libtool}"
+page='<img alt="text a@b" title='"'"'helo text'"'"'><p>mail a@b<img src="a.png"></p>'
+expected='<img alt="text a@b" title='"'"'hello text'"'"'><p>mail a@b<img src="a.png"></p>'
+out=$(printf '%s\n' "$page" | $LIBTOOL --mode=execute "$HUNSPELL" -d "$DIR/base_utf" -H -U 2>/dev/null)
+if [ "$out" != "$expected" ]; then
+    echo "FAIL: url-markup printed: $out"
+    exit 1
+fi
+echo "PASS: url-markup"
+exit 0

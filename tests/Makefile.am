@@ -180,6 +180,7 @@ gh-hunzip-overflow.test \
 hzip-short.test \
 hzip-boundary.test \
 first-field.test \
+url-markup.test \
 u2sed.test \
 gh1086.test \
 gh1018.test \
@@ -817,6 +818,7 @@ hzip-boundary.aff \
 hzip-boundary.dic.hz \
 hzip-boundary.test \
 first-field.test \
+url-markup.test \
 gh-hunzip-overflow.aff.hz \
 gh-hunzip-overflow.dic \
 gh-hunzip-overflow.test \
