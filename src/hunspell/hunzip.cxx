@@ -212,7 +212,7 @@ bool Hunzip::getline(std::string& dest) {
   // Stop one byte before BUFSIZE so the post-loop linebuf[l] = '\0' below
   // (and the right-suffix path) always have room for the terminator without
   // overflowing the stack buffer.
-  while (l < bufsiz && l < BUFSIZE - 1 && !eol) {
+  while (bufsiz > 0 && l < BUFSIZE - 1 && !eol) {
     linebuf[l++] = out[outc];
     switch (out[outc]) {
       case '\t':
