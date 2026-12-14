@@ -179,6 +179,7 @@ gh1002.dic \
 gh-hunzip-overflow.test \
 hzip-short.test \
 hzip-boundary.test \
+first-field.test \
 u2sed.test \
 gh1086.test \
 gh1018.test \
@@ -815,6 +816,7 @@ hzip-short.test \
 hzip-boundary.aff \
 hzip-boundary.dic.hz \
 hzip-boundary.test \
+first-field.test \
 gh-hunzip-overflow.aff.hz \
 gh-hunzip-overflow.dic \
 gh-hunzip-overflow.test \

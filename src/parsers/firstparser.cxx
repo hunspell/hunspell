@@ -55,11 +55,13 @@ FirstParser::~FirstParser() = default;
 
 bool FirstParser::next_token(std::string& t) {
   t.clear();
+  if (head)
+    return false;
   const size_t tabpos = line[actual].find('\t');
-  if (tabpos != std::string::npos && tabpos > token) {
-    token = tabpos;
-    t = line[actual].substr(0, tabpos);
-    return true;
-  }
-  return false;
+  if (tabpos == std::string::npos || tabpos == 0)
+    return false;
+  token = 0;
+  head = tabpos;
+  t = line[actual].substr(0, tabpos);
+  return true;
 }

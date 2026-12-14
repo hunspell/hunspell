@@ -1,0 +1,13 @@
+#!/bin/sh
+# With -1, -U replaces the misspelled first field of a line and keeps the rest of the line.
+DIR="$(dirname "$0")"
+HUNSPELL="${HUNSPELL:-$DIR/../src/tools/hunspell}"
+LIBTOOL="${LIBTOOL:-$DIR/../libtool}"
+out=$(printf 'teh\tfoo\n' | $LIBTOOL --mode=execute "$HUNSPELL" -d "$DIR/base" -1 -U 2>/dev/null)
+expected=$(printf 'text\tfoo')
+if [ "$out" != "$expected" ]; then
+    echo "FAIL: first-field printed: $out"
+    exit 1
+fi
+echo "PASS: first-field"
+exit 0
