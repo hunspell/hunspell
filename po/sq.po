@@ -8,8 +8,8 @@ msgstr ""
 "Project-Id-Version: hunspell 1.7.1\n"
 "Report-Msgid-Bugs-To: https://github.com/hunspell/hunspell/issues\n"
 "POT-Creation-Date: 2026-09-30 08:46+0000\n"
-"PO-Revision-Date: 2024-12-17 11:01+0000\n"
-"Last-Translator: Besnik Bleta <besnik@programeshqip.org>\n"
+"PO-Revision-Date: 2026-12-15 01:36+0000\n"
+"Last-Translator: Besnik Bleta <besnik_b@users.noreply.hosted.weblate.org>\n"
 "Language-Team: Albanian <https://hosted.weblate.org/projects/hunspell/"
 "translations/sq/>\n"
 "Language: sq\n"
@@ -17,7 +17,7 @@ msgstr ""
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
 "Plural-Forms: nplurals=2; plural=n != 1;\n"
-"X-Generator: Weblate 5.9\n"
+"X-Generator: Weblate 2027.1.0.dev0\n"
 
 #: src/tools/hunspell.cxx:282 src/tools/hunspell.cxx:402
 #, c-format
@@ -30,10 +30,9 @@ msgid "error - iconv: %s -> %s\n"
 msgstr "gabim - iconv: %s -> %s\n"
 
 #: src/tools/hunspell.cxx:342 src/tools/hunspell.cxx:364
-#, fuzzy, c-format
-#| msgid "error - iconv_open: %s -> %s\n"
+#, c-format
 msgid "error - iconv_open: %s -> UTF-8\n"
-msgstr "gabim - iconv_open: %s -> %s\n"
+msgstr "gabim - iconv_open: %s -> UTF-8\n"
 
 #: src/tools/hunspell.cxx:621
 msgid "error - missing HOME variable\n"
@@ -361,27 +360,29 @@ msgid "  --trace\treport how each input word was decided\n"
 msgstr ""
 
 #: src/tools/hunspell.cxx:1983
-#, fuzzy
-#| msgid "  -L\t\tprint lines with misspelled words\n"
 msgid "  -u\t\tprint the line number, misspelled word and first suggestion\n"
-msgstr "  -L\t\tshtyp rreshta me fjalë të shkruara gabim\n"
+msgstr ""
+"  -L\t\tshtyp numrin e rreshtit, fjalën e shkruar gabim dhe sugjerimin e "
+"parë\n"
 
 #: src/tools/hunspell.cxx:1986
 msgid ""
 "  -U\t\tprint the input text with each misspelled word replaced by its\n"
 "\t\tfirst suggestion\n"
 msgstr ""
+"  -U\t\tshtyp tekstin e dhënë me çdo fjalë të shkruar gabim\n"
+"\t\ttë zëvendësuar nga sugjerimi i parë për të\n"
 
 #: src/tools/hunspell.cxx:1989
 msgid "  -u2\t\tprint the replacements that -U would make, as a sed script\n"
-msgstr ""
+msgstr "  -u2\t\tshtyp zëvendësimet që do të bënte -U, si një programth sed\n"
 
 #: src/tools/hunspell.cxx:1992
-#, fuzzy
-#| msgid "  -L\t\tprint lines with misspelled words\n"
 msgid ""
 "  -u3\t\tprint the file name and line number with each misspelled word\n"
-msgstr "  -L\t\tshtyp rreshta me fjalë të shkruara gabim\n"
+msgstr ""
+"  -L\t\tshtyp emrin e kartelës dhe numrin e rreshtit për çdo fjalë të "
+"shkruar gabim\n"
 
 #: src/tools/hunspell.cxx:1994
 msgid "  -v, --version\tprint version number\n"
@@ -449,14 +450,6 @@ msgid "Bug reports: http://hunspell.github.io/\n"
 msgstr "Njoftime të metash: http://hunspell.github.io/\n"
 
 #: src/tools/hunspell.cxx:2026
-#, fuzzy
-#| msgid ""
-#| "\n"
-#| "Copyright (C) 2002-2014 László Németh. License: MPL/GPL/LGPL.\n"
-#| "\n"
-#| "Based on OpenOffice.org's Myspell library.\n"
-#| "Myspell's copyright (C) Kevin Hendricks, 2001-2002, License: BSD.\n"
-#| "\n"
 msgid ""
 "\n"
 "Copyright (C) 2002-2022 László Németh. License: MPL/GPL/LGPL.\n"
@@ -466,7 +459,7 @@ msgid ""
 "\n"
 msgstr ""
 "\n"
-"Të drejta kopjimi (C) 2002-2014 László Németh. Licencë: MPL/GPL/LGPL.\n"
+"Të drejta kopjimi (C) 2002-2022 László Németh. Licencë: MPL/GPL/LGPL.\n"
 "\n"
 "Bazuar në bibliotekën Myspell të OpenOffice.org-ut.\n"
 "Të drejta kopjimi Myspell-i (C) Kevin Hendricks, 2001-2002, Licencë: BSD.\n"
