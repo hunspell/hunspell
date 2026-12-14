@@ -163,8 +163,12 @@ bool XMLParser::next_token(const char* PATTERN[][2],
             }
           }
           state = prevstate;
+          // the apostrophe can be a word character, so stop a URL at the closing quote
+          size_t limit = std::string::npos;
+          if (prevstate == ST_ATTRIB)
+            limit = line[actual].find(quotmark, head);
           // return with the token, except in the case of in-word patterns
-          if (alloc_token(token, &head, t))
+          if (alloc_token(token, &head, t, limit))
             return true;
           continue;
         }

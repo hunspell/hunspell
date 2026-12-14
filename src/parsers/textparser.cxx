@@ -303,8 +303,8 @@ void TextParser::check_urls() {
   }
 }
 
-int TextParser::get_url(size_t token_pos, size_t* hd) {
-  for (size_t i = *hd; i < line[actual].size() && urlline[i]; i++, (*hd)++)
+int TextParser::get_url(size_t token_pos, size_t* hd, size_t limit) {
+  for (size_t i = *hd; i < line[actual].size() && i < limit && urlline[i]; i++, (*hd)++)
     ;
   return checkurl ? 0 : urlline[token_pos];
 }
@@ -313,8 +313,8 @@ void TextParser::set_url_checking(int check) {
   checkurl = check;
 }
 
-bool TextParser::alloc_token(size_t tokn, size_t* hd, std::string& t) {
-  if (get_url(tokn, hd))
+bool TextParser::alloc_token(size_t tokn, size_t* hd, std::string& t, size_t limit) {
+  if (get_url(tokn, hd, limit))
     return false;
   t = line[actual].substr(tokn, *hd - tokn);
   // remove colon for Finnish and Swedish language

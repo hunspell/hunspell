@@ -93,8 +93,9 @@ class TextParser {
   char* next_char();
   int tokenize_urls();
   void check_urls();
-  int get_url(size_t token_pos, size_t* head);
-  bool alloc_token(size_t token, size_t* head, std::string& out);
+  int get_url(size_t token_pos, size_t* head, size_t limit = std::string::npos);
+  bool alloc_token(size_t token, size_t* head, std::string& out,
+                   size_t limit = std::string::npos);
 private:
   void init(const char*);
   void init(const w_char* wordchars, size_t len);
