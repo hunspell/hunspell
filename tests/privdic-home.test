@@ -1,0 +1,23 @@
+#!/bin/sh
+# The default personal dictionary is the one in the home folder: a file of the same name in the
+# current folder is neither loaded nor written.
+# Windows takes the home folder from USERPROFILE and names the file without the dot.
+case $(uname -s) in MINGW*|MSYS*|CYGWIN*) exit 77 ;; esac
+DIR="$(cd "$(dirname "$0")" && pwd)"
+HUNSPELL="${HUNSPELL:-$DIR/../src/tools/hunspell}"
+HUNSPELL="$(cd "$(dirname "$HUNSPELL")" && pwd)/$(basename "$HUNSPELL")"
+work=$(mktemp -d "${TMPDIR:-/tmp}/privdic.XXXXXX")
+mkdir "$work/home" "$work/project"
+printf 'Zwrtl\n' > "$work/project/.hunspell_base"
+listed=$(cd "$work/project" && printf 'Zwrtl\n' | HOME="$work/home" "$HUNSPELL" -d "$DIR/base" -l 2>/dev/null)
+(cd "$work/project" && printf '*Kowalski\n#\n' | HOME="$work/home" "$HUNSPELL" -d "$DIR/base" -a >/dev/null 2>&1)
+project=$(cat "$work/project/.hunspell_base")
+home=$(cat "$work/home/.hunspell_base" 2>/dev/null)
+rm -f "$work/project/.hunspell_base" "$work/home/.hunspell_base"
+rmdir "$work/home" "$work/project" "$work"
+if [ "$listed" != "Zwrtl" ] || [ "$project" != "Zwrtl" ] || [ "$home" != "Kowalski" ]; then
+    echo "FAIL: privdic-home listed: $listed, project: $project, home: $home"
+    exit 1
+fi
+echo "PASS: privdic-home"
+exit 0

@@ -605,11 +605,12 @@ int save_dicwords(std::vector<std::string>& w) {
 #ifndef _WIN32
   sbuf.append("/");
 #endif
-  size_t offset = sbuf.size();
+  size_t offset = 0;
   if (!privdicname) {
     sbuf.append(DICBASENAME);
     sbuf.append(basename(dicname, DIRSEPCH));
   } else {
+    offset = sbuf.size();
     sbuf.append(privdicname);
   }
   if (!save_privdic(sbuf.substr(offset), sbuf, w))
@@ -2458,12 +2459,7 @@ int main(int argc, char** argv) {
     buf.append(basename(dicname, DIRSEPCH));
     if (!nodefaultprivdic)
       load_privdic(buf.c_str(), pMS[0]);
-    if (!privdicname) {
-      buf.assign(DICBASENAME);
-      buf.append(basename(dicname, DIRSEPCH));
-      if (!nodefaultprivdic)
-        load_privdic(buf.c_str(), pMS[0]);
-    } else {
+    if (privdicname) {
       buf.assign(HOME);
 #ifndef _WIN32
       buf.append("/");
