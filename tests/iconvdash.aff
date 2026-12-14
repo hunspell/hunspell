@@ -1,0 +1,21 @@
+SET UTF-8
+# a counter in base 4 that every ICONV pass advances by one, always adding a dash
+ICONV 18
+ICONV a_ b-
+ICONV b_ c-
+ICONV c_ d-
+ICONV ad_ ba-
+ICONV bd_ ca-
+ICONV cd_ da-
+ICONV add_ baa-
+ICONV bdd_ caa-
+ICONV cdd_ daa-
+ICONV addd_ baaa-
+ICONV bddd_ caaa-
+ICONV cddd_ daaa-
+ICONV adddd_ baaaa-
+ICONV bdddd_ caaaa-
+ICONV cdddd_ daaaa-
+ICONV addddd_ baaaaa-
+ICONV bddddd_ caaaaa-
+ICONV cddddd_ daaaaa-

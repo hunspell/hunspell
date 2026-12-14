@@ -1497,7 +1497,8 @@ std::vector<std::string> HunspellImpl::suggest_internal(const std::string& word,
   // while "Afro-American" is missing from the dictionary.
   // TODO avoid possible overgeneration
   size_t dash_pos = scw.find('-');
-  if (dash_pos != std::string::npos) {
+  // split only the word asked about: a part has a dash only if ICONV added one
+  if (dash_pos != std::string::npos && suggest_candidate_stack.size() == 1) {
     int nodashsug = 1;
     for (size_t j = 0; j < slst.size() && nodashsug == 1; ++j) {
       if (slst[j].find('-') != std::string::npos)

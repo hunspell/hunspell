@@ -183,6 +183,7 @@ first-field.test \
 url-markup.test \
 privdic-home.test \
 u2skipped.test \
+iconvdash.test \
 u2sed.test \
 gh1086.test \
 gh1018.test \
@@ -823,6 +824,9 @@ first-field.test \
 url-markup.test \
 privdic-home.test \
 u2skipped.test \
+iconvdash.aff \
+iconvdash.dic \
+iconvdash.test \
 gh-hunzip-overflow.aff.hz \
 gh-hunzip-overflow.dic \
 gh-hunzip-overflow.test \

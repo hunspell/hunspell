@@ -1,0 +1,13 @@
+#!/bin/sh
+# A suggestion for a word whose ICONV output gains a dash on every pass fits in a 1 MiB stack.
+DIR="$(dirname "$0")"
+HUNSPELL="${HUNSPELL:-$DIR/../src/tools/hunspell}"
+LIBTOOL="${LIBTOOL:-$DIR/../libtool}"
+CR=$(printf "\r")
+out=$( (ulimit -s 1024 2>/dev/null; printf 'aaaaaa\n' | $LIBTOOL --mode=execute "$HUNSPELL" -d "$DIR/iconvdash" -a 2>/dev/null) | tr -d "$CR" | sed 1d)
+if [ "$out" != "# aaaaaa 0" ]; then
+    echo "FAIL: iconvdash printed: $out"
+    exit 1
+fi
+echo "PASS: iconvdash"
+exit 0
