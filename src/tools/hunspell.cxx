@@ -930,6 +930,10 @@ nextline:
 
     if (pos >= 0) {
       parser->put_line(line.substr(pos));
+      // the line as sed has it after the -u2 commands it has run so far
+      std::string sed_line;
+      if (filter_mode == AUTO2)
+        sed_line = parser->get_line();
       size_t prev_byte_offset = 0;
       size_t prev_char_offset = 0;
       std::string token;
@@ -999,14 +1003,18 @@ nextline:
                   size_t rest = line_after.size() - end;
                   std::string removed = line_before.substr(start, line_before.size() - rest - start);
                   std::string inserted = line_after.substr(start, end - start);
-                  int n = sed_occurrence(line_before, removed, start);
+                  size_t sed_start = sed_line.size() - (line_before.size() - start);
+                  int n = sed_occurrence(sed_line, removed, sed_start);
                   std::string pattern = sed_escape(removed, "\\/.*[]^$");
                   std::string replacement = sed_escape(inserted, "\\/&");
                   const char* comment = backslash_after_high_byte(pattern) ||
                                         backslash_after_high_byte(replacement) ? "# " : "";
-                  if (n)
+                  if (n) {
                     fprintf(f, "%s%ds/%s/%s/%d; # %s\n", comment, lineno, pattern.c_str(),
                             replacement.c_str(), n, buf);
+                    if (!*comment)
+                      sed_line.replace(sed_start, removed.size(), inserted);
+                  }
                 } else {
                   fprintf(f, gettext("Line %d: %s -> "), lineno,
                           chenc(orig_token, io_enc, ui_enc).c_str());
