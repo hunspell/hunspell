@@ -3,11 +3,12 @@
 DIR="$(dirname "$0")"
 HUNSPELL="${HUNSPELL:-$DIR/../src/tools/hunspell}"
 LIBTOOL="${LIBTOOL:-$DIR/../libtool}"
+CR=$(printf "\r")
 page='<img alt="text a@b" title='"'"'helo text'"'"'><p>mail a@b<img src="a.png"></p>
 <img alt='"'"'text a@b'"'"'><p>helo</p>'
 expected='<img alt="text a@b" title='"'"'hello text'"'"'><p>mail a@b<img src="a.png"></p>
 <img alt='"'"'text a@b'"'"'><p>hello</p>'
-out=$(printf '%s\n' "$page" | $LIBTOOL --mode=execute "$HUNSPELL" -d "$DIR/base_utf" -H -U 2>/dev/null)
+out=$(printf '%s\n' "$page" | $LIBTOOL --mode=execute "$HUNSPELL" -d "$DIR/base_utf" -H -U 2>/dev/null | tr -d "$CR")
 if [ "$out" != "$expected" ]; then
     echo "FAIL: url-markup printed: $out"
     exit 1

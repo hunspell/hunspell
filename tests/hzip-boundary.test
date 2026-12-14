@@ -4,7 +4,8 @@
 DIR="$(dirname "$0")"
 HUNSPELL="${HUNSPELL:-$DIR/../src/tools/hunspell}"
 LIBTOOL="${LIBTOOL:-$DIR/../libtool}"
-out=$(printf 'unhappiness\nness\n' | $LIBTOOL --mode=execute "$HUNSPELL" -d "$DIR/hzip-boundary" -l 2>&1)
+CR=$(printf "\r")
+out=$(printf 'unhappiness\nness\n' | $LIBTOOL --mode=execute "$HUNSPELL" -d "$DIR/hzip-boundary" -l 2>&1 | tr -d "$CR")
 if [ "$out" != "ness" ]; then
     echo "FAIL: hzip-boundary printed: $out"
     exit 1

@@ -3,7 +3,8 @@
 DIR="$(dirname "$0")"
 HUNSPELL="${HUNSPELL:-$DIR/../src/tools/hunspell}"
 LIBTOOL="${LIBTOOL:-$DIR/../libtool}"
-out=$(printf 'teh\tfoo\n' | $LIBTOOL --mode=execute "$HUNSPELL" -d "$DIR/base" -1 -U 2>/dev/null)
+CR=$(printf "\r")
+out=$(printf 'teh\tfoo\n' | $LIBTOOL --mode=execute "$HUNSPELL" -d "$DIR/base" -1 -U 2>/dev/null | tr -d "$CR")
 expected=$(printf 'text\tfoo')
 if [ "$out" != "$expected" ]; then
     echo "FAIL: first-field printed: $out"
