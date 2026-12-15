@@ -206,6 +206,11 @@ bool SuggestMgr::suggest(std::vector<std::string>& slst,
 
   const std::string& word = complexprefixes ? w2 : w;
 
+  // the word can be longer here than it was when the caller checked it, after a case change or
+  // after it is encoded again
+  if (word.size() >= (utf8 ? MAXWORDUTF8LEN : MAXWORDLEN))
+    return false;
+
   suggest_start = std::chrono::steady_clock::now();
 
   if (utf8) {
