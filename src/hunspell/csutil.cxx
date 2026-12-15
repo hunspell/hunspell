@@ -189,6 +189,8 @@ int u8_u16(std::vector<w_char>& dest, const std::string& src, bool only_convert_
       // 2-byte sequence: 110xxxxx 10yyyyyy
       if (p + 1 < end && is_utf8_cont(p[1])) {
         cp = ((b0 & 0x1f) << 6) | (static_cast<uint8_t>(p[1]) & 0x3f);
+        if (cp < 0x80)
+          cp = 0xfffd;  // overlong
         ++p;  // step past lead; loop bottom steps past cont
       } else {
         warn_missing_cont(src, p);
@@ -201,6 +203,8 @@ int u8_u16(std::vector<w_char>& dest, const std::string& src, bool only_convert_
         ++p;  // step past lead
         if (p + 1 < end && is_utf8_cont(p[1])) {
           cp = ((b0 & 0x0f) << 12) | ((b1 & 0x3f) << 6) | (static_cast<uint8_t>(p[1]) & 0x3f);
+          if (cp < 0x800)
+            cp = 0xfffd;  // overlong
           ++p;  // step past first cont; loop bottom steps past second cont
         } else {
           warn_missing_cont(src, p);
