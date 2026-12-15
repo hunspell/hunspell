@@ -108,7 +108,9 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: [ubuntu-latest, macos-latest, windows-latest]
+        # macOS is built by the macos job above. Hosted macOS runners are often not available,
+        # and a job left without one fails the run.
+        os: [ubuntu-latest, windows-latest]
         shared: ['ON', 'OFF']
     env:
       CXXFLAGS: ''
