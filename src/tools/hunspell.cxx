@@ -42,10 +42,13 @@
 #endif
 
 #include <algorithm>
+#include <stdarg.h>
 #include <stdlib.h>
 #include <stdio.h>
 #include <sstream>
 #include <string>
+#include <utility>
+#include <vector>
 #include <string.h>
 #include <vector>
 #include <config.h>
@@ -194,9 +197,12 @@ enum {
   AUTO0,       // search typical error (based on SuggestMgr::suggest())
   AUTO,        // automatic spelling to standard output
   AUTO3,
-  SUFFIX, // print suffixes that can be attached to a given word
-  TRACE   // check each word and print nothing of its own
-};        // automatic spelling to standard output with gcc error format
+  GREP,        // print only lines with bad words, with grep-like location info
+  GREPONLY,    // print only bad words, with grep-like location info
+  GREPSUGGEST, // print bad words and suggestions, with grep-like location info
+  SUFFIX,      // print suffixes that can be attached to a given word
+  TRACE        // check each word and print nothing of its own
+};             // automatic spelling to standard output with gcc error format
 int filter_mode = NORMAL;
 int printgood = 0;  // print only good words and lines
 int printtrace = 0; // report the decisions taken while checking input words
@@ -215,6 +221,14 @@ const char* io_enc = nullptr;  // I/O character encoding
 const char* dic_enc[DMAX];  // dictionary encoding
 char* path = nullptr;
 int dmax = 0;  // dictionary count
+
+bool grep_color = false; // colorize GREP output modes
+std::string grep_colors[4] = { // color escape sequences: fn, ln, se, ms
+  "35",
+  "32",
+  "36",
+  "1;31",
+};
 
 // functions
 
@@ -867,6 +881,114 @@ static void print_line(const std::string& line) {
   fputc('\n', stdout);
 }
 
+bool is_octal(char c) {
+  return (c >= '0' && c <= '7');
+}
+
+void report_bad_color(char const* start, char const* end) {
+  fprintf(stderr, gettext("error - invalid color specifier, '%.*s'\n"),
+          static_cast<int>(end - start), start);
+}
+
+void read_color(char const* start, char const* end) {
+  if ((end - start) < 4) {
+    report_bad_color(start, end);
+    return;
+  }
+
+  int which = -1;
+  if (strncmp(start, "fn=", 3) == 0)
+    which = 0;
+  else if (strncmp(start, "ln=", 3) == 0)
+    which = 1;
+  else if (strncmp(start, "se=", 3) == 0)
+    which = 2;
+  else if (strncmp(start, "ms=", 3) == 0)
+    which = 3;
+
+  char const* c = start + 3;
+  bool okay = (which >= 0);
+  while (c < end && okay) {
+    if (c[1] == ';' || (c + 1) >= end) {
+      if (!is_octal(c[0]))
+        okay = false;
+      else
+        c += 2;
+    } else if (c[2] != ';' && (c + 2) < end) {
+      okay = false;
+    } else if (c[0] != '0' && c[0] != '3' && c[0] != '4') {
+      okay = false;
+    } else if (!is_octal(c[1])) {
+      okay = false;
+    } else {
+      c += 3;
+    }
+  }
+
+  if (okay)
+    grep_colors[which] = std::string(start + 3, end);
+  else
+    report_bad_color(start, end);
+}
+
+bool read_colors(char const* envname) {
+  char const* colors = getenv(envname);
+  if (!colors || !*colors)
+    return false;
+
+  while (char const* delim = strchr(colors, ':')) {
+    read_color(colors, delim);
+    colors = delim + 1;
+  }
+  if (*colors)
+    read_color(colors, colors + strlen(colors));
+
+  return true;
+}
+
+void cprintf(int color, char const* format, ...) {
+  if (grep_color)
+    fprintf(stdout, "\e[%sm", grep_colors[color].c_str());
+  va_list args;
+  va_start(args, format);
+  vfprintf(stdout, format, args);
+  va_end(args);
+  if (grep_color)
+    fprintf(stdout, "\e[0m");
+}
+
+void print_grep_pre(char const* filename, int lineno) {
+  if (filename) {
+    cprintf(0, "%s", filename);
+    cprintf(2, ":");
+  }
+  cprintf(1, "%d", lineno);
+  cprintf(2, ": ");
+}
+
+void print_grep(char const* filename, int lineno, std::string const& token,
+                char const* suggestion = nullptr) {
+  print_grep_pre(filename, lineno);
+  cprintf(3, "%s", token.c_str());
+  if (suggestion)
+    fprintf(stdout, " -> %s\n", suggestion);
+  else
+    fprintf(stdout, "\n");
+}
+
+void print_grep(char const* filename, int lineno, char const* buffer,
+                std::vector<std::pair<int, int>> spans = {}) {
+  print_grep_pre(filename, lineno);
+  int last = 0;
+  for (auto const& s : spans) {
+    if (s.first > 0)
+      fprintf(stdout, "%.*s", s.first - last, buffer + last);
+    cprintf(3, "%.*s", s.second, buffer + s.first);
+    last = s.first + s.second;
+  }
+  fprintf(stdout, "%s\n", buffer + last);
+}
+
 void pipe_interface(Hunspell** pMS, int format, FILE* fileid, char* filename) {
   std::string line;
   std::vector<std::string> dicwords;
@@ -877,10 +999,12 @@ void pipe_interface(Hunspell** pMS, int format, FILE* fileid, char* filename) {
   int verbose_mode = 0;
   int d = 0;
   char* odftmpdir = nullptr;
+  std::vector<std::pair<int, int>> bad_words;
 
   bool io_is_utf8 = io_enc && strcmp(io_enc, "UTF-8") == 0;
 
   std::string filename_prefix = (print_filename) ? currentfilename + std::string(": ") : "";
+  char const* maybe_filename = (print_filename ? currentfilename : nullptr);
 
   const char* extension = (filename) ? basename(filename, '.') : nullptr;
   TextParser* parser = get_parser(format, extension, pMS[0]);
@@ -945,6 +1069,7 @@ nextline:
 #endif
     bad = 0;
     pos = 0;
+    bad_words.clear();
 
     // execute commands
     if (filter_mode == PIPE) {
@@ -1015,17 +1140,26 @@ nextline:
         token = parser->get_word(token);
         mystrrep(token, ENTITY_APOS, "'");
         switch (filter_mode) {
+          case GREPONLY:
           case BADWORD: {
             int info;
             if (!check_token(parser, pMS, &d, token, &info, nullptr)) {
               bad = 1;
               if (!bad_with_apostrophes(info))
                 trim_token(parser, token, token_apostrophes(token, false).all, token_apostrophes(token, true).all);
-              if (!printgood)
+              if (!printgood) {
+                if (filter_mode == GREPONLY) {
+                  print_grep(maybe_filename, lineno, token);
+                } else {
+                  fprintf(stdout, "%s%s\n", filename_prefix.c_str(), token.c_str());
+                }
+              }
+            } else if (printgood) {
+              if (filter_mode == GREPONLY) {
+                print_grep(maybe_filename, lineno, token);
+              } else {
                 fprintf(stdout, "%s%s\n", filename_prefix.c_str(), token.c_str());
-            } else {
-              if (printgood)
-                fprintf(stdout, "%s%s\n", filename_prefix.c_str(), token.c_str());
+              }
             }
             continue;
           }
@@ -1042,17 +1176,23 @@ nextline:
             goto nextline;
           }
 
+          case GREP:
           case BADLINE: {
             int info;
             if (!check_token(parser, pMS, &d, token, &info, nullptr)) {
               bad = 1;
+
+              int start = parser->get_tokenpos() + pos;
+              int len = static_cast<int>(token.size());
+              bad_words.emplace_back(start, len);
             }
             continue;
           }
 
           case AUTO0:
           case AUTO:
-          case AUTO3: {
+          case AUTO3:
+          case GREPSUGGEST: {
             FILE* f = (filter_mode == AUTO) ? stderr : stdout;
             int info;
             if (!check_token(parser, pMS, &d, token, &info, nullptr)) {
@@ -1064,7 +1204,11 @@ nextline:
                 std::string orig_token(token);
                 parser->change_token(best_io.c_str());
                 parser->skip_replacement();
-                if (filter_mode == AUTO3) {
+                if (filter_mode == GREPSUGGEST) {
+                  print_grep(maybe_filename, lineno,
+                             chenc(orig_token, io_enc, ui_enc),
+                             chenc(wlst[0], dic_enc[d], ui_enc).c_str());
+                } else if (filter_mode == AUTO3) {
                   fprintf(f, "%s:%d: Locate: %s | Try: %s\n", currentfilename,
                           lineno, chenc(orig_token, io_enc, ui_enc).c_str(),
                           chenc(wlst[0], dic_enc[d], ui_enc).c_str());
@@ -1073,9 +1217,14 @@ nextline:
                           chenc(orig_token, io_enc, ui_enc).c_str());
                   fprintf(f, "%s\n", chenc(wlst[0], dic_enc[d], ui_enc).c_str());
                 }
-              } else if (filter_mode == AUTO3) {
-                fprintf(f, "%s:%d: Locate: %s\n", currentfilename, lineno,
-                        chenc(token, io_enc, ui_enc).c_str());
+              } else {
+                if (filter_mode == GREPSUGGEST) {
+                  print_grep(maybe_filename, lineno,
+                             chenc(token, io_enc, ui_enc));
+                } else if (filter_mode == AUTO3) {
+                  fprintf(f, "%s:%d: Locate: %s\n", currentfilename, lineno,
+                          chenc(token, io_enc, ui_enc).c_str());
+                }
               }
             }
             continue;
@@ -1171,6 +1320,7 @@ nextline:
             }
             continue;
           }
+
           case NORMAL: {
             int info;
             std::string root;
@@ -1228,6 +1378,16 @@ nextline:
         case BADLINE: {
           if (((printgood) && (!bad)) || (!printgood && (bad)))
             print_line(line);
+          break;
+        }
+
+        case GREP: {
+          if (!printgood && bad) {
+            print_grep(maybe_filename, lineno, buf, bad_words);
+          }
+          else if (printgood && !bad) {
+            print_grep(maybe_filename, lineno, buf);
+          }
           break;
         }
 
@@ -2180,6 +2340,9 @@ int main(int argc, char** argv) {
       fprintf(stderr, "%s",
               gettext("  -u3\t\tprint the file name and line number with each "
                       "misspelled word\n"));
+      fprintf(stderr, "%s",
+              gettext("  -u4\t\tprint misspelled words and first suggestion, "
+                      "with location\n"));
       fprintf(stderr, "%s", gettext("  -v, --version\tprint version number\n"));
       fprintf(stderr, "%s",
               gettext("  -vv\t\tprint Ispell compatible version number\n"));
@@ -2261,7 +2424,10 @@ int main(int argc, char** argv) {
     } else if ((strcmp(argv[i], "-O") == 0)) {
       format = FMT_ODF;
     } else if ((strcmp(argv[i], "-l") == 0)) {
-      filter_mode = BADWORD;
+      if (filter_mode == GREP || filter_mode == GREPSUGGEST)
+        filter_mode = GREPONLY;
+      else if (filter_mode != GREPONLY)
+        filter_mode = BADWORD;
     } else if ((strcmp(argv[i], "-w") == 0)) {
       /*
        if -a was used, don't override, i.e. keep ispell compatibility
@@ -2277,8 +2443,12 @@ int main(int argc, char** argv) {
        screen
        hunspell: Print lines with misspelled words
       */
-      if (filter_mode != PIPE)
-        filter_mode = BADLINE;
+      if (filter_mode != PIPE) {
+        if (filter_mode == GREPONLY || filter_mode == GREPSUGGEST)
+          filter_mode = GREP;
+        else if (filter_mode != GREP)
+          filter_mode = BADLINE;
+      }
     } else if ((strcmp(argv[i], "-u") == 0)) {
       /*
        if -a was used, don't override, i.e. keep ispell compatibility
@@ -2303,6 +2473,13 @@ int main(int argc, char** argv) {
       */
       if (filter_mode != PIPE)
         filter_mode = AUTO3;
+    } else if ((strcmp(argv[i], "-u4") == 0)) {
+      if (filter_mode == BADWORD)
+        filter_mode = GREPONLY;
+      else if (filter_mode == BADLINE)
+        filter_mode = GREP;
+      else
+        filter_mode = GREPSUGGEST;
     } else if ((strcmp(argv[i], "-F") == 0)) {
       print_filename = true;
     } else if ((strcmp(argv[i], "-G") == 0)) {
@@ -2313,6 +2490,9 @@ int main(int argc, char** argv) {
       showpath = 1;
     } else if ((strcmp(argv[i], "-r") == 0)) {
       warn = 1;
+    } else if ((strcmp(argv[i], "--color") == 0)) {
+      grep_color = true;
+      read_colors("HUNSPELL_COLORS") || read_colors("GREP_COLORS");
     } else if ((strcmp(argv[i], "--check-url") == 0)) {
       checkurl = 1;
     } else if ((strcmp(argv[i], "--check-apostrophe") == 0)) {

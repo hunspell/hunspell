@@ -3,7 +3,7 @@
 .SH NAME
 hunspell \- spell checker, stemmer and morphological analyzer
 .SH SYNOPSIS
-hunspell [\-1aDFGHhLlmnOrstUuvwX] [\-\-check\-url] [\-\-check\-apostrophe] [\-d dict[,dict2,...]] [\-\-help] [\-i enc] [\-P password] [\-p dict] [\-\-no\-default\-personal] [\-\-trace] [\-u3] [\-vv] [\-\-version] [\-\-] [text/OpenDocument/TeX/LaTeX/HTML/SGML/XML/nroff/troff file(s)]
+hunspell [\-1aDFGHhLlmnOrstUuvwX] [\-\-check\-url] [\-\-check\-apostrophe] [\-d dict[,dict2,...]] [\-\-help] [\-i enc] [\-P password] [\-p dict] [\-\-no\-default\-personal] [\-\-trace] [\-u3] [\-u4] [\-vv] [\-\-version] [\-\-] [text/OpenDocument/TeX/LaTeX/HTML/SGML/XML/nroff/troff file(s)]
 .SH DESCRIPTION
 .I Hunspell
 is fashioned after the
@@ -257,6 +257,10 @@ If the input encoding has no Unicode apostrophe, the ASCII one is kept and accep
 .IP \fB\-\-check\-url\fR
 Check URLs, e-mail addresses and directory paths.
 
+.IP \fB\-\-color\fR
+Colorize output of
+.IR \-u4 .
+
 .IP \fB\-D\fR
 Show the detected path of the loaded dictionary, the search path,
 and the available dictionaries.
@@ -285,7 +289,9 @@ files are specified.
 Affects
 .I \-G
 and
-.IR \-l .
+.IR \-l ,
+and
+.IR \-u4 .
 
 .IP \fB\-G\fR
 Print only correct words or lines.
@@ -380,6 +386,21 @@ Print one line for each misspelled word, giving the name of the file, the
 line number, the word, and the first suggestion when there is one. This is
 the form that compilers use to report errors, so editors and build tools
 can usually read it and go straight to the word.
+
+.IP \fB\-u4\fR
+Print one line for each misspelled word, giving the line number, the word,
+and the first suggestion when there is one.
+If more than one file was specified, or if
+.I \-F
+was specified, also give the file name.
+
+If combined with
+.IR \-l ,
+only print misspelled words (no suggestions).
+
+If combined with
+.IR \-L ,
+print lines containing misspelled words (no suggestions).
 
 .IP \fB\-v,\ \-\-version\fR
 Print version number.
