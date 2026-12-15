@@ -4,7 +4,7 @@
 .SH NÉV
 hunspell \- unicode-os helyesírás\-ellenőrző, szótövező és morfológiai elemző program
 .SH ÁTTEKINTÉS
-hunspell [\-1aDGHhLlmnOstUuvwX] [\-u2] [\-\-check\-url] [\-\-check\-apostrophe] [\-\-help] [\-i karakterkódolás] [\-d szótár[,...]] [\-p sajátszótár] [szöveges/OpenDocument/TeX/LaTeX/HTML/SGML/XML/nroff/troff állomány(ok)]
+hunspell [\-1aDGHhLlmnOstUuvwX] [\-\-check\-url] [\-\-check\-apostrophe] [\-\-help] [\-i karakterkódolás] [\-d szótár[,...]] [\-p sajátszótár] [szöveges/OpenDocument/TeX/LaTeX/HTML/SGML/XML/nroff/troff állomány(ok)]
 .SH LEÍRÁS
 A
 .B hunspell
@@ -151,18 +151,6 @@ a kiterjesztése, ez automatikusan bekövetkezik.
 .TP
 .B \-u
 Tipikus hibák kijelzése az állományból, cserejavaslattal.
-.TP
-.B \-u2
-Tipikus hibák és javításuk kijelzése módosítható, és a
-sed programmal végrehajtatható formában.
-Irányítsuk a Hunspell kimenetét egy állományba.
-Törüljük azokat a sorokat az elmentett állományból,
-amelyek sed paranccsal megadott javítását nem szeretnénk.
-Mentsük el az állományt, és
-a \fIsed -f javítás eredeti_állomány >javított_állomány\fR
-paranccsal javíthatjuk az állományt gyorsan
-és egyszerűen. (A sok hibát tartalmazó állományok
-javítását gyorsítja meg ez a lehetőség.)
 .TP
 .B \-U
 Ha az -u kapcsolóval kapott javaslatokat mind el szeretnénk fogadni,

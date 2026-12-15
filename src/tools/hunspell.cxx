@@ -193,7 +193,6 @@ enum {
   PIPE,        // print only stars for LyX compatibility
   AUTO0,       // search typical error (based on SuggestMgr::suggest())
   AUTO,        // automatic spelling to standard output
-  AUTO2,       // automatic spelling to standard output with sed log
   AUTO3,
   SUFFIX, // print suffixes that can be attached to a given word
   TRACE   // check each word and print nothing of its own
@@ -713,41 +712,6 @@ static bool secure_filename(const char* filename) {
   return true;
 }
 
-static std::string sed_escape(const std::string& text, const char* special) {
-  std::string out;
-  for (char c : text) {
-    if (c != '\0' && strchr(special, c))
-      out += '\\';
-    out += c;
-  }
-  return out;
-}
-
-// a backslash right after a byte of 0x80 or higher reads as the second byte of a character in
-// Big5, GBK, GB18030, Shift-JIS and Johab locales, and as an escape in others
-static bool backslash_after_high_byte(const std::string& text) {
-  for (size_t i = 1; i < text.size(); ++i) {
-    if (text[i] == '\\' && static_cast<unsigned char>(text[i - 1]) >= 0x80)
-      return true;
-  }
-  return false;
-}
-
-// the number that s/text/.../N needs to reach the occurrence of text at pos, or 0 when sed's
-// scan from the left steps over pos
-static int sed_occurrence(const std::string& line, const std::string& text, size_t pos) {
-  int n = 0;
-  size_t from = 0;
-  size_t found;
-  while ((found = line.find(text, from)) != std::string::npos && found <= pos) {
-    ++n;
-    if (found == pos)
-      return n;
-    from = found + text.size();
-  }
-  return 0;
-}
-
 // a name that starts with '-' gets a "./" in front, so that it reads as a file name, not an option
 static std::string file_operand(const char* filename) {
   if (filename[0] == '-')
@@ -930,10 +894,6 @@ nextline:
 
     if (pos >= 0) {
       parser->put_line(line.substr(pos));
-      // the line as sed has it after the -u2 commands it has run so far
-      std::string sed_line;
-      if (filter_mode == AUTO2)
-        sed_line = parser->get_line();
       size_t prev_byte_offset = 0;
       size_t prev_char_offset = 0;
       std::string token;
@@ -976,7 +936,6 @@ nextline:
 
           case AUTO0:
           case AUTO:
-          case AUTO2:
           case AUTO3: {
             FILE* f = (filter_mode == AUTO) ? stderr : stdout;
             int info;
@@ -987,34 +946,12 @@ nextline:
               if (!wlst.empty()) {
                 std::string best_io = chenc(wlst[0], dic_enc[d], io_enc);
                 std::string orig_token(token);
-                std::string line_before;
-                if (filter_mode == AUTO2)
-                  line_before = parser->get_line();
-                size_t start = parser->get_tokenpos();
                 parser->change_token(best_io.c_str());
                 parser->skip_replacement();
                 if (filter_mode == AUTO3) {
                   fprintf(f, "%s:%d: Locate: %s | Try: %s\n", currentfilename,
                           lineno, chenc(orig_token, io_enc, ui_enc).c_str(),
                           chenc(wlst[0], dic_enc[d], ui_enc).c_str());
-                } else if (filter_mode == AUTO2) {
-                  std::string line_after = parser->get_line();
-                  size_t end = parser->get_replacement_end();
-                  size_t rest = line_after.size() - end;
-                  std::string removed = line_before.substr(start, line_before.size() - rest - start);
-                  std::string inserted = line_after.substr(start, end - start);
-                  size_t sed_start = sed_line.size() - (line_before.size() - start);
-                  int n = sed_occurrence(sed_line, removed, sed_start);
-                  std::string pattern = sed_escape(removed, "\\/.*[]^$");
-                  std::string replacement = sed_escape(inserted, "\\/&");
-                  const char* comment = backslash_after_high_byte(pattern) ||
-                                        backslash_after_high_byte(replacement) ? "# " : "";
-                  if (n) {
-                    fprintf(f, "%s%ds/%s/%s/%d; # %s\n", comment, lineno, pattern.c_str(),
-                            replacement.c_str(), n, buf);
-                    if (!*comment)
-                      sed_line.replace(sed_start, removed.size(), inserted);
-                  }
                 } else {
                   fprintf(f, gettext("Line %d: %s -> "), lineno,
                           chenc(orig_token, io_enc, ui_enc).c_str());
@@ -2109,9 +2046,6 @@ int main(int argc, char** argv) {
               gettext("  -U\t\tprint the input text with each misspelled word "
                       "replaced by its\n\t\tfirst suggestion\n"));
       fprintf(stderr, "%s",
-              gettext("  -u2\t\tprint the replacements that -U would make, as a "
-                      "sed script\n"));
-      fprintf(stderr, "%s",
               gettext("  -u3\t\tprint the file name and line number with each "
                       "misspelled word\n"));
       fprintf(stderr, "%s", gettext("  -v, --version\tprint version number\n"));
@@ -2229,14 +2163,6 @@ int main(int argc, char** argv) {
       */
       if (filter_mode != PIPE)
         filter_mode = AUTO;
-    } else if ((strcmp(argv[i], "-u2") == 0)) {
-      /*
-       if -a was used, don't override, i.e. keep ispell compatibility
-       ispell: None
-       hunspell: Print typical misspellings in sed format
-      */
-      if (filter_mode != PIPE)
-        filter_mode = AUTO2;
     } else if ((strcmp(argv[i], "-u3") == 0)) {
       /*
        if -a was used, don't override, i.e. keep ispell compatibility

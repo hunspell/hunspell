@@ -3,7 +3,7 @@
 .SH NAME
 hunspell \- spell checker, stemmer and morphological analyzer
 .SH SYNOPSIS
-hunspell [\-1aDGHhLlmnOrstUuvwX] [\-\-check\-url] [\-\-check\-apostrophe] [\-d dict[,dict2,...]] [\-\-help] [\-i enc] [\-P password] [\-p dict] [\-\-no\-default\-personal] [\-\-trace] [\-u2] [\-u3] [\-vv] [\-\-version] [\-\-] [text/OpenDocument/TeX/LaTeX/HTML/SGML/XML/nroff/troff file(s)]
+hunspell [\-1aDGHhLlmnOrstUuvwX] [\-\-check\-url] [\-\-check\-apostrophe] [\-d dict[,dict2,...]] [\-\-help] [\-i enc] [\-P password] [\-p dict] [\-\-no\-default\-personal] [\-\-trace] [\-u3] [\-vv] [\-\-version] [\-\-] [text/OpenDocument/TeX/LaTeX/HTML/SGML/XML/nroff/troff file(s)]
 .SH DESCRIPTION
 .I Hunspell
 is fashioned after the
@@ -365,16 +365,6 @@ replaced by its first suggestion. The replacements are listed on the
 standard error output in the same form as
 .BR \-u .
 The input file itself is left unchanged.
-
-.IP \fB\-u2\fR
-Print the replacements that
-.B \-U
-would make as a sed script, one substitution per line, each followed by the
-original line as a comment. The script is written in the encoding of the
-input text, so that it can be applied to the file. A substitution that would
-put a backslash right after a byte of 0x80 or higher is printed as a comment
-too, because sed reads such a pair as one character in some locales and as two
-in others.
 
 .IP \fB\-u3\fR
 Print one line for each misspelled word, giving the name of the file, the
