@@ -115,7 +115,7 @@ public:
             std::chrono::steady_clock::time_point suggest_start = std::chrono::steady_clock::time_point::max());
  std::vector<std::string> suggest(const std::string& word);
  std::vector<std::string> suggest(const std::string& word,
-                                  std::vector<std::string>& suggest_candidate_stack,
+                                  bool dashed_part,
                                   std::chrono::steady_clock::time_point suggest_start);
  const std::string& get_wordchars_cpp() const;
  const std::vector<w_char>& get_wordchars_utf16() const;
@@ -168,7 +168,7 @@ private:
                       std::chrono::steady_clock::time_point suggest_start = std::chrono::steady_clock::time_point::max());
   std::vector<std::string> suggest_internal(const std::string& word,
                                             std::vector<std::string>& spell_candidate_stack,
-                                            std::vector<std::string>& suggest_candidate_stack,
+                                            bool dashed_part,
                                             bool& capitalized, size_t& abbreviated, int& captype,
                                             std::chrono::steady_clock::time_point suggest_start);
   bool word_too_long(const std::string& word) const;
@@ -1071,20 +1071,7 @@ struct hentry* HunspellImpl::checkword(const std::string& w, int* info, std::str
   return he;
 }
 
-#if defined(FUZZING_BUILD_MODE_UNSAFE_FOR_PRODUCTION)
-#define MAX_CANDIDATE_STACK_DEPTH 512
-#else
-#define MAX_CANDIDATE_STACK_DEPTH 2048
-#endif
-
-std::vector<std::string> HunspellImpl::suggest(const std::string& word, std::vector<std::string>& suggest_candidate_stack, std::chrono::steady_clock::time_point suggest_start) {
-
-  if (suggest_candidate_stack.size() > MAX_CANDIDATE_STACK_DEPTH || // apply a fairly arbitrary depth limit
-      // something very broken if suggest ends up calling itself with the same word
-      std::find(suggest_candidate_stack.begin(), suggest_candidate_stack.end(), word) != suggest_candidate_stack.end()) {
-    return { };
-  }
-
+std::vector<std::string> HunspellImpl::suggest(const std::string& word, bool dashed_part, std::chrono::steady_clock::time_point suggest_start) {
   if (std::chrono::steady_clock::now() - suggest_start > TIMELIMIT_GLOBAL_MS)
     return { };
 
@@ -1092,10 +1079,8 @@ std::vector<std::string> HunspellImpl::suggest(const std::string& word, std::vec
   size_t abbv;
   int captype;
   std::vector<std::string> spell_candidate_stack;
-  suggest_candidate_stack.push_back(word);
-  std::vector<std::string> slst = suggest_internal(word, spell_candidate_stack, suggest_candidate_stack,
+  std::vector<std::string> slst = suggest_internal(word, spell_candidate_stack, dashed_part,
                                                    capwords, abbv, captype, suggest_start);
-  suggest_candidate_stack.pop_back();
   // word reversing wrapper for complex prefixes
   if (complexprefixes) {
     for (auto& j : slst) {
@@ -1227,14 +1212,13 @@ std::vector<std::string> HunspellImpl::suggest(const std::string& word, std::vec
 }
 
 std::vector<std::string> HunspellImpl::suggest(const std::string& word) {
-  std::vector<std::string> suggest_candidate_stack;
   auto suggest_start = std::chrono::steady_clock::now();
-  return suggest(word, suggest_candidate_stack, suggest_start);
+  return suggest(word, false, suggest_start);
 }
 
 std::vector<std::string> HunspellImpl::suggest_internal(const std::string& word,
         std::vector<std::string>& spell_candidate_stack,
-        std::vector<std::string>& suggest_candidate_stack,
+        bool dashed_part,
         bool& capwords, size_t& abbv, int& captype,
         std::chrono::steady_clock::time_point suggest_start) {
   // The candidates tried here are the tool's own guesses, not the word the
@@ -1497,8 +1481,8 @@ std::vector<std::string> HunspellImpl::suggest_internal(const std::string& word,
   // while "Afro-American" is missing from the dictionary.
   // TODO avoid possible overgeneration
   size_t dash_pos = scw.find('-');
-  // split only the word asked about: a part has a dash only if ICONV added one
-  if (dash_pos != std::string::npos && suggest_candidate_stack.size() == 1) {
+  // a part has a dash only if ICONV added one, and is not split again
+  if (dash_pos != std::string::npos && !dashed_part) {
     int nodashsug = 1;
     for (size_t j = 0; j < slst.size() && nodashsug == 1; ++j) {
       if (slst[j].find('-') != std::string::npos)
@@ -1514,7 +1498,7 @@ std::vector<std::string> HunspellImpl::suggest_internal(const std::string& word,
       std::string chunk = scw.substr(prev_pos, dash_pos - prev_pos);
       if (chunk != word && !is_spellml(chunk) &&
           !spell(chunk, spell_candidate_stack, nullptr, nullptr, suggest_start)) {
-        std::vector<std::string> nlst = suggest(chunk, suggest_candidate_stack, suggest_start);
+        std::vector<std::string> nlst = suggest(chunk, true, suggest_start);
         if (std::chrono::steady_clock::now() - suggest_start > TIMELIMIT_GLOBAL_MS)
             return slst;
         for (auto j = nlst.rbegin(); j != nlst.rend(); ++j) {
