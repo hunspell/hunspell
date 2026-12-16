@@ -114,6 +114,7 @@ i53643.dic \
 i54633.dic \
 i54980.dic \
 maputf.dic \
+map_overlap.dic \
 reputf.dic \
 ignore.dic \
 ignoreutf.dic \
@@ -595,7 +596,11 @@ i58202.good \
 i58202.sug \
 i58202.wrong \
 maputf.aff \
+map_overlap.aff \
+map_overlap.sug \
+map_overlap.wrong \
 maputf.dic \
+map_overlap.dic \
 maputf.sug \
 maputf.wrong \
 reputf.aff \
