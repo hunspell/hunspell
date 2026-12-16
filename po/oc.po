@@ -8,8 +8,8 @@ msgstr ""
 "Project-Id-Version: hunspell 1.5.0\n"
 "Report-Msgid-Bugs-To: https://github.com/hunspell/hunspell/issues\n"
 "POT-Creation-Date: 2026-09-30 08:46+0000\n"
-"PO-Revision-Date: 2025-11-06 16:53+0000\n"
-"Last-Translator: Quentin PAGÈS <quentinantonin@free.fr>\n"
+"PO-Revision-Date: 2026-12-16 08:51+0000\n"
+"Last-Translator: Quentin PAGÈS <quenti@users.noreply.hosted.weblate.org>\n"
 "Language-Team: Occitan <https://hosted.weblate.org/projects/hunspell/"
 "translations/oc/>\n"
 "Language: oc\n"
@@ -17,7 +17,7 @@ msgstr ""
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
 "Plural-Forms: nplurals=2; plural=n > 1;\n"
-"X-Generator: Weblate 5.15-dev\n"
+"X-Generator: Weblate 2027.1.0.dev0\n"
 
 #: src/tools/hunspell.cxx:282 src/tools/hunspell.cxx:402
 #, c-format
@@ -30,10 +30,9 @@ msgid "error - iconv: %s -> %s\n"
 msgstr "error : iconv: %s -> %s\n"
 
 #: src/tools/hunspell.cxx:342 src/tools/hunspell.cxx:364
-#, fuzzy, c-format
-#| msgid "error - iconv_open: %s -> %s\n"
+#, c-format
 msgid "error - iconv_open: %s -> UTF-8\n"
-msgstr "error : iconv_open: %s -> %s\n"
+msgstr "error - iconv_open : %s -> UTF-8\n"
 
 #: src/tools/hunspell.cxx:621
 msgid "error - missing HOME variable\n"
@@ -321,11 +320,11 @@ msgstr "  -i enc\tencodatge en entrada\n"
 
 #: src/tools/hunspell.cxx:1959
 msgid "  -l\t\tprint misspelled words\n"
-msgstr "  -l\t\timprimir los mots mal ortografiats\n"
+msgstr "  -l\t\tafichar los mots mal ortografiats\n"
 
 #: src/tools/hunspell.cxx:1960
 msgid "  -L\t\tprint lines with misspelled words\n"
-msgstr "  -L\t\timprimir los mots mal ortografiats\n"
+msgstr "  -L\t\tafichar los mots mal ortografiats\n"
 
 #: src/tools/hunspell.cxx:1962
 msgid "  -m \t\tanalyze the words of the input text\n"
@@ -348,6 +347,8 @@ msgid ""
 "  --no-default-personal\n"
 "\t\tdon't use the default personal dictionary\n"
 msgstr ""
+"  --no-default-personal\n"
+"\t\tutilizar pas lo diccionari personal\n"
 
 #: src/tools/hunspell.cxx:1973
 msgid "  -r\t\twarn of the potential mistakes (rare words)\n"
@@ -371,30 +372,33 @@ msgstr "  -t\t\tformat de fichièr TeX/LaTeX en entrada\n"
 
 #: src/tools/hunspell.cxx:1981
 msgid "  --trace\treport how each input word was decided\n"
-msgstr ""
+msgstr "  --trace\tsenhalar cossí cada mot en entrada es estat decidit\n"
 
 #: src/tools/hunspell.cxx:1983
-#, fuzzy
-#| msgid "  -L\t\tprint lines with misspelled words\n"
 msgid "  -u\t\tprint the line number, misspelled word and first suggestion\n"
-msgstr "  -L\t\timprimir los mots mal ortografiats\n"
+msgstr ""
+"  -L\t\tafichar lo numèro de linha, los mots mal ortografiats e la primièra "
+"suggestion\n"
 
 #: src/tools/hunspell.cxx:1986
 msgid ""
 "  -U\t\tprint the input text with each misspelled word replaced by its\n"
 "\t\tfirst suggestion\n"
 msgstr ""
+"  -U\t\tafichar lo tèxte d’entrada en remplaçant cada mot mal ortografiat "
+"per sa\n"
+"\t\tprimièra suggestion\n"
 
 #: src/tools/hunspell.cxx:1989
 msgid "  -u2\t\tprint the replacements that -U would make, as a sed script\n"
-msgstr ""
+msgstr "  -u2\t\taficha lo remplaçant, que -U fariá, coma un escript sed\n"
 
 #: src/tools/hunspell.cxx:1992
-#, fuzzy
-#| msgid "  -L\t\tprint lines with misspelled words\n"
 msgid ""
 "  -u3\t\tprint the file name and line number with each misspelled word\n"
-msgstr "  -L\t\timprimir los mots mal ortografiats\n"
+msgstr ""
+"  -L\t\tafichar lo nom de fichièr e lo numèro de linha dels mots mal "
+"ortografiats\n"
 
 #: src/tools/hunspell.cxx:1994
 msgid "  -v, --version\tprint version number\n"
@@ -464,14 +468,6 @@ msgid "Bug reports: http://hunspell.github.io/\n"
 msgstr "Senhalar los problèmas : http://hunspell.github.io/\n"
 
 #: src/tools/hunspell.cxx:2026
-#, fuzzy
-#| msgid ""
-#| "\n"
-#| "Copyright (C) 2002-2014 László Németh. License: MPL/GPL/LGPL.\n"
-#| "\n"
-#| "Based on OpenOffice.org's Myspell library.\n"
-#| "Myspell's copyright (C) Kevin Hendricks, 2001-2002, License: BSD.\n"
-#| "\n"
 msgid ""
 "\n"
 "Copyright (C) 2002-2022 László Németh. License: MPL/GPL/LGPL.\n"
