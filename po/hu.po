@@ -9,8 +9,8 @@ msgstr ""
 "Project-Id-Version: hunspell\n"
 "Report-Msgid-Bugs-To: https://github.com/hunspell/hunspell/issues\n"
 "POT-Creation-Date: 2026-09-30 08:46+0000\n"
-"PO-Revision-Date: 2023-05-14 21:49+0000\n"
-"Last-Translator: Szia Tomi <sziatomi01@gmail.com>\n"
+"PO-Revision-Date: 2026-12-17 10:00+0000\n"
+"Last-Translator: Szia Tomi <sziatomi@users.noreply.hosted.weblate.org>\n"
 "Language-Team: Hungarian <https://hosted.weblate.org/projects/hunspell/"
 "translations/hu/>\n"
 "Language: hu\n"
@@ -18,7 +18,7 @@ msgstr ""
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
 "Plural-Forms: nplurals=2; plural=n != 1;\n"
-"X-Generator: Weblate 4.18-dev\n"
+"X-Generator: Weblate 2027.1.0.dev0\n"
 
 #: src/tools/hunspell.cxx:282 src/tools/hunspell.cxx:402
 #, c-format
@@ -31,10 +31,9 @@ msgid "error - iconv: %s -> %s\n"
 msgstr "hiba - iconv: %s -> %s\n"
 
 #: src/tools/hunspell.cxx:342 src/tools/hunspell.cxx:364
-#, fuzzy, c-format
-#| msgid "error - iconv_open: %s -> %s\n"
+#, c-format
 msgid "error - iconv_open: %s -> UTF-8\n"
-msgstr "hiba - iconv_open: %s -> %s\n"
+msgstr "hiba - iconv_open: %s ->UTF-8\n"
 
 #: src/tools/hunspell.cxx:621
 msgid "error - missing HOME variable\n"
@@ -343,6 +342,8 @@ msgid ""
 "  --no-default-personal\n"
 "\t\tdon't use the default personal dictionary\n"
 msgstr ""
+"  --no-default-personal\n"
+"\t\tnem használja az alapértelmezett személyes szótárt\n"
 
 #: src/tools/hunspell.cxx:1973
 msgid "  -r\t\twarn of the potential mistakes (rare words)\n"
@@ -385,11 +386,9 @@ msgid "  -u2\t\tprint the replacements that -U would make, as a sed script\n"
 msgstr ""
 
 #: src/tools/hunspell.cxx:1992
-#, fuzzy
-#| msgid "  -L\t\tprint lines with misspelled words\n"
 msgid ""
 "  -u3\t\tprint the file name and line number with each misspelled word\n"
-msgstr "  -L\t\tkiírja a hibás sorokat\n"
+msgstr "  -u3\t\tkiírja a fájl nevét és a hibás sorokat a sorszámukkal együtt\n"
 
 #: src/tools/hunspell.cxx:1994
 msgid "  -v, --version\tprint version number\n"
@@ -455,14 +454,6 @@ msgid "Bug reports: http://hunspell.github.io/\n"
 msgstr "Hibajelzés: http://hunspell.github.io/\n"
 
 #: src/tools/hunspell.cxx:2026
-#, fuzzy
-#| msgid ""
-#| "\n"
-#| "Copyright (C) 2002-2014 László Németh. License: MPL/GPL/LGPL.\n"
-#| "\n"
-#| "Based on OpenOffice.org's Myspell library.\n"
-#| "Myspell's copyright (C) Kevin Hendricks, 2001-2002, License: BSD.\n"
-#| "\n"
 msgid ""
 "\n"
 "Copyright (C) 2002-2022 László Németh. License: MPL/GPL/LGPL.\n"
@@ -472,7 +463,7 @@ msgid ""
 "\n"
 msgstr ""
 "\n"
-"Copyright (C) 2002-2014 Németh László. Licenc: MPL/GPL/LGPL.\n"
+"Copyright (C) 2002-2022 Németh László. Licenc: MPL/GPL/LGPL.\n"
 "\n"
 "Az OpenOffice.org Myspell programkönyvtárán alapul.\n"
 "MySpell copyright (C) Kevin Hendricks, 2001-2002, Licenc: BSD.\n"
