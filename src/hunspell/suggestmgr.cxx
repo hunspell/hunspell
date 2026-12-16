@@ -468,13 +468,13 @@ size_t SuggestMgr::map_related(const std::string& word,
     return wlst.size();
   }
 
+  const size_t cn = candidate.size();
   int in_map = 0;
   for (size_t j = 0; j < maptable.size(); ++j) {
     for (size_t k = 0; k < maptable[j].size(); ++k) {
       size_t len = maptable[j][k].size();
       if (len && word.compare(wn, len, maptable[j][k]) == 0) {
         in_map = 1;
-        size_t cn = candidate.size();
         for (size_t l = 0; l < maptable[j].size(); ++l) {
           candidate.resize(cn);
           candidate.append(maptable[j][l]);
