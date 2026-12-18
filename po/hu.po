@@ -9,7 +9,7 @@ msgstr ""
 "Project-Id-Version: hunspell\n"
 "Report-Msgid-Bugs-To: https://github.com/hunspell/hunspell/issues\n"
 "POT-Creation-Date: 2026-09-30 08:46+0000\n"
-"PO-Revision-Date: 2026-12-17 10:00+0000\n"
+"PO-Revision-Date: 2026-12-18 17:59+0000\n"
 "Last-Translator: Szia Tomi <sziatomi@users.noreply.hosted.weblate.org>\n"
 "Language-Team: Hungarian <https://hosted.weblate.org/projects/hunspell/"
 "translations/hu/>\n"
@@ -370,16 +370,16 @@ msgid "  --trace\treport how each input word was decided\n"
 msgstr ""
 
 #: src/tools/hunspell.cxx:1983
-#, fuzzy
-#| msgid "  -L\t\tprint lines with misspelled words\n"
 msgid "  -u\t\tprint the line number, misspelled word and first suggestion\n"
-msgstr "  -L\t\tkiírja a hibás sorokat\n"
+msgstr "  -u\t\tkiírja a sor számát, a hibás szót és az első javaslatot\n"
 
 #: src/tools/hunspell.cxx:1986
 msgid ""
 "  -U\t\tprint the input text with each misspelled word replaced by its\n"
 "\t\tfirst suggestion\n"
 msgstr ""
+"  -U\t\tkiírja a beviteli szöveget úgy, hogy minden hibás szót helyettesít\n"
+"\t\taz első javaslattal\n"
 
 #: src/tools/hunspell.cxx:1989
 msgid "  -u2\t\tprint the replacements that -U would make, as a sed script\n"
