@@ -9,7 +9,7 @@ msgstr ""
 "Project-Id-Version: hunspell\n"
 "Report-Msgid-Bugs-To: https://github.com/hunspell/hunspell/issues\n"
 "POT-Creation-Date: 2026-09-30 08:46+0000\n"
-"PO-Revision-Date: 2026-12-18 17:59+0000\n"
+"PO-Revision-Date: 2026-12-20 01:51+0000\n"
 "Last-Translator: Szia Tomi <sziatomi@users.noreply.hosted.weblate.org>\n"
 "Language-Team: Hungarian <https://hosted.weblate.org/projects/hunspell/"
 "translations/hu/>\n"
@@ -384,6 +384,8 @@ msgstr ""
 #: src/tools/hunspell.cxx:1989
 msgid "  -u2\t\tprint the replacements that -U would make, as a sed script\n"
 msgstr ""
+"  -u2\t\tsed szkript formájában kiírja azokat a helyettesítéseket, amelyek "
+"az -U kapcsoló esetén történnének\n"
 
 #: src/tools/hunspell.cxx:1992
 msgid ""
