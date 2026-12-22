@@ -1923,8 +1923,18 @@ int listdicpath(char* dir, size_t len) {
   return 1;
 }
 
+bool is_absolute_path(const char* name) {
+#ifdef _WIN32
+  return *name == '\\' || *name == '/' || (*name && name[1] == ':');
+#else
+  return *name == '/';
+#endif
+}
+
 // search existing path for file "name + ext"
 char* search(char* begin, char* name, const char* ext) {
+  if (name && is_absolute_path(name))
+    return exist2(begin, 0, name, ext);
   char* end = begin;
   while (true) {
     while (!((*end == *PATHSEP) || (*end == '\0')))
