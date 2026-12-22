@@ -371,6 +371,7 @@ void HunspellImpl::cleanword(std::string& dest,
   } else {
     std::vector<w_char> t;
     u8_u16(t, src);
+    nc = (int)t.size();
     for (auto& wc : t) {
       const auto idx = (unsigned short)wc;
       const auto low = unicodetolower(idx, langnum);
