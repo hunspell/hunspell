@@ -686,7 +686,7 @@ bool HunspellImpl::spell_internal(const std::string& word, std::vector<std::stri
           mkallsmall2(scw, sunicw);
           mkinitcap2(scw, sunicw);
           if (Idot)
-             scw.replace(0, 1, "\xc4\xb0");
+             scw.replace(0, utf8_next(scw, 0), "\xc4\xb0");
       }
       if (captype == INITCAP)
         *info |= SPELL_INITCAP;
