@@ -630,6 +630,7 @@ int HashMgr::add_with_flags(const std::string& word, const std::string& flags, c
   int captype;
   unsigned short *df;
   size_t al = decode_flags(&df, flags, nullptr);
+  std::sort(df, df + al);
   size_t wcl = get_clen_and_captype(word, &captype);
   if (add_word(word, wcl, df, al, &desc, false, captype, true))
     return 1;
