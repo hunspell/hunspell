@@ -112,6 +112,7 @@ int main(int, char** argv) {
   }
 
   delete p;
+  delete pMS;
   fclose(f);
   return 0;
 }
