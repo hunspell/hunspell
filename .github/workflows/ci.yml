@@ -59,7 +59,7 @@ jobs:
 
   macos:
     name: macOS
-    runs-on: macos-latest
+    runs-on: macos-26-intel
     steps:
       - uses: actions/checkout@v6
       - name: Install dependencies
@@ -108,8 +108,8 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        # macOS is built by the macos job above. Hosted macOS runners are often not available,
-        # and a job left without one fails the run.
+        # macOS is built by the macos job above. Hosted macOS arm64 runners are often not
+        # available, and a job left without one fails the run.
         os: [ubuntu-latest, windows-latest]
         shared: ['ON', 'OFF']
     env:
