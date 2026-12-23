@@ -389,7 +389,7 @@ int main(int argc, char** argv) {
       if (*(argv[i] + 1) == 'h')
         return fail(DESC, nullptr);
       if (*(argv[i] + 1) == 'P') {
-        if (i + 1 == argc)
+        if (i + 1 == argc || *argv[i + 1] == '\0')
           return fail("hzip: missing password\n", nullptr);
         key = argv[i + 1];
         i++;

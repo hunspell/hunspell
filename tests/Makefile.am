@@ -22,6 +22,7 @@ TEST_EXTENSIONS = .dic
 AM_TESTS_ENVIRONMENT = export HUNSPELL=$(top_builddir)/src/tools/hunspell; \
                        export ANALYZE=$(top_builddir)/src/tools/analyze; \
                        export CHMORPH=$(top_builddir)/src/tools/chmorph; \
+                       export HZIP=$(top_builddir)/src/tools/hzip; \
                        export LIBTOOL="$(LIBTOOL)";
 DIC_LOG_COMPILER = $(top_srcdir)/tests/test.sh
 
@@ -180,6 +181,7 @@ gh1002.dic \
 gh-hunzip-overflow.test \
 hzip-short.test \
 hzip-boundary.test \
+hzip-empty-key.test \
 first-field.test \
 url-markup.test \
 privdic-home.test \
@@ -818,6 +820,7 @@ hzip-short.test \
 hzip-boundary.aff \
 hzip-boundary.dic.hz \
 hzip-boundary.test \
+hzip-empty-key.test \
 first-field.test \
 url-markup.test \
 privdic-home.test \

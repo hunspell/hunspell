@@ -1,0 +1,21 @@
+#!/bin/sh
+# hzip must reject an empty password (-P "") instead of reading past it.
+DIR="$(dirname "$0")"
+SRCDIR="$(cd "$DIR" && pwd)"
+HZIP="${HZIP:-$SRCDIR/../src/tools/hzip}"
+LIBTOOL="${LIBTOOL:-$DIR/../libtool}"
+
+WORK=$(mktemp -d) || exit 1
+trap 'rm -rf "$WORK"' EXIT
+
+printf 'hello\nworld\n' > "$WORK/in.txt"
+
+$LIBTOOL --mode=execute "$HZIP" -P "" "$WORK/in.txt" >/dev/null 2>&1
+rc=$?
+if [ "$rc" -eq 0 ] || [ -e "$WORK/in.txt.hz" ]; then
+    echo "FAIL: hzip accepted an empty password (rc=$rc)"
+    exit 1
+fi
+
+echo "PASS: hzip-empty-key"
+exit 0
