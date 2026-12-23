@@ -1985,7 +1985,6 @@ std::string SuggestMgr::suggest_gen(const std::vector<std::string>& desc, const 
   const char* pattern = in_pattern.c_str();
   std::string result2;
   std::string newpattern;
-  struct hentry* rv = nullptr;
 
   // search affixed forms with and without derivational suffixes
   while (true) {
@@ -2004,6 +2003,12 @@ std::string SuggestMgr::suggest_gen(const std::vector<std::string>& desc, const 
         pos = tok.find(" | ", pos);
       }
       std::vector<std::string> pl = line_tok(tok, MSEP_ALT);
+      // every alternative has the same stem
+      struct hentry* stem = nullptr;
+      if (const char* st = strstr(s, MORPH_STEM)) {
+        copy_field(tok, st, MORPH_STEM);
+        stem = pAMgr->lookup(tok.c_str(), tok.size());
+      }
       for (auto& i : pl) {
         // remove inflectional and terminal suffixes
         size_t is = i.find(MORPH_INFL_SFX);
@@ -2014,32 +2019,26 @@ std::string SuggestMgr::suggest_gen(const std::vector<std::string>& desc, const 
           i[ts] = '_';
           ts = i.find(MORPH_TERM_SFX);
         }
-        const char* st = strstr(s, MORPH_STEM);
-        if (st) {
-          copy_field(tok, st, MORPH_STEM);
-          rv = pAMgr->lookup(tok.c_str(), tok.size());
-          while (rv) {
-            if (std::chrono::steady_clock::now() - start_time > TIMELIMIT_GLOBAL_MS)
-              return result2;
-            std::string newpat(i);
-            newpat.append(pattern);
-            std::string sg = suggest_hentry_gen(rv, newpat.c_str());
-            if (sg.empty())
-              sg = suggest_hentry_gen(rv, pattern);
-            if (!sg.empty()) {
-              std::vector<std::string> gen = line_tok(sg, MSEP_REC);
-              for (auto& j : gen) {
-                result2.push_back(MSEP_REC);
-                result2.append(result);
-                if (i.find(MORPH_SURF_PFX) != std::string::npos) {
-                  std::string field;
-                  copy_field(field, i, MORPH_SURF_PFX);
-                  result2.append(field);
-                }
-                result2.append(j);
+        for (struct hentry* rv = stem; rv; rv = rv->next_homonym) {
+          if (std::chrono::steady_clock::now() - start_time > TIMELIMIT_GLOBAL_MS)
+            return result2;
+          std::string newpat(i);
+          newpat.append(pattern);
+          std::string sg = suggest_hentry_gen(rv, newpat.c_str());
+          if (sg.empty())
+            sg = suggest_hentry_gen(rv, pattern);
+          if (!sg.empty()) {
+            std::vector<std::string> gen = line_tok(sg, MSEP_REC);
+            for (auto& j : gen) {
+              result2.push_back(MSEP_REC);
+              result2.append(result);
+              if (i.find(MORPH_SURF_PFX) != std::string::npos) {
+                std::string field;
+                copy_field(field, i, MORPH_SURF_PFX);
+                result2.append(field);
               }
+              result2.append(j);
             }
-            rv = rv->next_homonym;
           }
         }
       }
