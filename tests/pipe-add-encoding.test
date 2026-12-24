@@ -1,0 +1,28 @@
+#!/bin/sh
+# In the pipe interface a word added with '*' or '@' is in the encoding given with -i, not in
+# the one of the locale, and goes to a dictionary that can have another encoding than the first.
+DIR="$(dirname "$0")"
+HUNSPELL="${HUNSPELL:-$DIR/../src/tools/hunspell}"
+LIBTOOL="${LIBTOOL:-$DIR/../libtool}"
+export LC_ALL=C
+CR=$(printf "\r")
+# print the results without the version line, the empty lines and the suggestions
+check() {
+    $LIBTOOL --mode=execute "$HUNSPELL" -a --no-default-personal "$@" 2>&1 |
+        tr -d "$CR" | sed -e 1d -e '/^$/d' -e 's/^[&#] \([^ ]*\) .*/misspelled \1/'
+}
+# the added word is qqcafé, and its part before the é must not be accepted
+expected='*
+misspelled qqcaf'
+utf8=$(printf '*qqcaf\303\251\n^qqcaf\303\251\n^qqcaf\n' | check -i UTF-8 -d "$DIR/base_utf")
+latin1=$(printf '@qqcaf\351\n^qqcaf\351\n^qqcaf\n' | check -i ISO8859-1 -d "$DIR/base_utf")
+# İzmir is only in the second dictionary, so the word is added there
+second=$(printf '^\304\260zmir\n@qqcaf\303\251\n^qqcaf\303\251\n^qqcaf\n' |
+    check -i UTF-8 -d "$DIR/base,$DIR/base_utf")
+if [ "$utf8" != "$expected" ] || [ "$latin1" != "$expected" ] || [ "$second" != "*
+$expected" ]; then
+    echo "FAIL: pipe-add-encoding utf8: $utf8, latin1: $latin1, second: $second"
+    exit 1
+fi
+echo "PASS: pipe-add-encoding"
+exit 0
