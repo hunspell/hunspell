@@ -513,8 +513,10 @@ void print_trace(void* userdata, int depth, const char* line) {
   fprintf(stdout, "%*s%s\n", depth * 2, "", chenc(line, enc, ui_enc).c_str());
 }
 
-int putdic(const std::string& in_word, Hunspell* pMS, const char* context = nullptr) {
-  std::string word = chenc(in_word, ui_enc, dic_enc[0], context);
+// enc is the encoding of in_word: io_enc for a word of the input, ui_enc for a word typed in a
+// dialog or read from a personal dictionary
+int putdic(const std::string& in_word, const char* enc, Hunspell* pMS, const char* context = nullptr) {
+  std::string word = chenc(in_word, enc, pMS->get_dict_encoding().c_str(), context);
 
   // Runtime dictionary APIs apply ICONV to the word and model separately.
   if (word.empty())
@@ -547,7 +549,7 @@ void load_privdic(const char* filename, Hunspell* pMS) {
       ++linenum;
       std::string ctx = std::string(filename) + ":" +
                         std::to_string(linenum) + ": '" + buf + "'";
-      putdic(buf, pMS, ctx.c_str());
+      putdic(buf, ui_enc, pMS, ctx.c_str());
     }
   }
 }
@@ -860,13 +862,13 @@ nextline:
           break;
         }
         case '@': {
-          putdic(buf + 1, pMS[d]);
+          putdic(buf + 1, io_enc, pMS[d]);
           break;
         }
         case '*': {
           std::string word(buf + 1);
           dicwords.push_back(word);
-          putdic(word, pMS[d]);
+          putdic(word, io_enc, pMS[d]);
           break;
         }
         case '#': {
@@ -1492,7 +1494,7 @@ int dialog(TextParser* parser,
            previously in the  translation of "U)ncap" and I)nsert before */
         if (u_match || i_match || keymatch(c, gettext("a"))) {
           modified = 1;
-          putdic(token, pMS);
+          putdic(token, io_enc, pMS);
           return 0;
         }
         /* TRANSLATORS: translate this letter according to the shortcut letter
@@ -1562,7 +1564,7 @@ int dialog(TextParser* parser,
           w3.append("/");
           w3.append(w2);
 
-          if (!putdic(w3, pMS)) {
+          if (!putdic(w3, ui_enc, pMS)) {
             dicwords.push_back(w3);
 
             w3.clear();
@@ -1570,7 +1572,7 @@ int dialog(TextParser* parser,
             w3.append("-/");
             w3.append(w2);
             w3.append("-");
-            if (putdic(w3, pMS)) {
+            if (putdic(w3, ui_enc, pMS)) {
               dicwords.push_back(std::move(w3));
             }
             // save
