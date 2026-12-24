@@ -92,7 +92,7 @@ in_file="$in_dict.good"
 if [[ -f $in_file ]]; then
 	out=$(hunspell -l -i "$ENCODING" "$@" -d "$in_dict" < "$in_file" \
 	      | tr -d "$CR")
-	if [[ $? -ne 0 ]]; then exit 2; fi
+	[[ $? -ne 0 ]] && exit 2
 	if [[ "$out" ]]; then
 		echo "============================================="
 		echo "Fail in $NAME.good. Good words recognised as wrong:"
@@ -109,7 +109,7 @@ in_file="$in_dict.wrong"
 if [[ -f $in_file ]]; then
 	out=$(hunspell -G -i "$ENCODING" "$@" -d "$in_dict" < "$in_file" \
 	      | tr -d "$CR") #strip carriage return for mingw builds
-	if [[ $? -ne 0 ]]; then exit 2; fi
+	[[ $? -ne 0 ]] && exit 2
 	if [[ "$out" ]]; then
 		echo "============================================="
 		echo "Fail in $NAME.wrong. Bad words recognised as good:"
@@ -128,7 +128,7 @@ if [[ -f $expected_file ]]; then
         # Extract the root words of the affixed words, after '+'
         out=$(hunspell -d "$in_dict" < "$in_file" | grep -a '^+ ' \
               | sed 's/^+ //')
-	if [[ $? -ne 0 ]]; then exit 2; fi
+	[[ $? -ne 0 ]] && exit 2
 	expected=$(<"$expected_file")
 	if [[ "$out" != "$expected" ]]; then
 		echo "============================================="
@@ -148,7 +148,7 @@ if [[ -f $expected_file ]]; then
 	#in=$(sed 's/	$//' "$in_file") #passes without this.
 	out=$(analyze "$in_dict.aff" "$in_dict.dic" "$in_file" \
 	      | tr -d "$CR") #strip carige return for mingw builds
-	if [[ $? -ne 0 ]]; then exit 2; fi
+	[[ $? -ne 0 ]] && exit 2
 	expected=$(<"$expected_file")
 	if [[ "$out" != "$expected" ]]; then
 		echo "============================================="
@@ -170,7 +170,7 @@ if [[ -f $expected_file ]]; then
 	out=$(cat "${trace_input[@]}" \
 	      | hunspell --trace -i "$ENCODING" "$@" -d "$in_dict" \
 	      | tr -d "$CR")
-	if [[ $? -ne 0 ]]; then exit 2; fi
+	[[ $? -ne 0 ]] && exit 2
 	expected=$(<"$expected_file")
 	if [[ "$out" != "$expected" ]]; then
 		echo "============================================="
@@ -189,7 +189,7 @@ expected_file=$in_dict.sug
 if [[ -f $expected_file ]]; then
 	out=$(hunspell -i "$ENCODING" "$@" -a -d "$in_dict" <"$in_file" | \
 	      { grep -a '^&' || true; } | sed 's/^[^:]*: //')
-	if [[ $? -ne 0 ]]; then exit 2; fi
+	[[ $? -ne 0 ]] && exit 2
 	expected=$(<"$expected_file")
 	if [[ "$out" != "$expected" ]]; then
 		echo "============================================="
