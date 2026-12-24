@@ -96,6 +96,12 @@ int XMLParser::look_pattern(const char* p[][2], unsigned int len, int column) {
   return -1;
 }
 
+// the characters between the '&' and the ';' of a character entity
+static bool is_entity_name_char(char c) {
+  return isalnum((unsigned char)c) || ((unsigned char)c >= 0x80) || c == '#' ||
+         c == '_' || c == '-' || c == '.' || c == ':';
+}
+
 /*
  * XML parser
  *
@@ -211,6 +217,10 @@ bool XMLParser::next_token(const char* PATTERN[][2],
           state = prevstate;
           if (head)
             head--;
+        } else if (!is_entity_name_char(line[actual][head])) {
+          // a bare '&', for example in "a & b" or href="?a=1&b=2"
+          state = prevstate;
+          continue;
         }
     }
     if (next_char(line[actual], &head))

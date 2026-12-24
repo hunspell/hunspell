@@ -184,6 +184,7 @@ hzip-boundary.test \
 hzip-empty-key.test \
 first-field.test \
 url-markup.test \
+bare-ampersand.test \
 privdic-home.test \
 iconvdash.test \
 gh1086.test \
@@ -823,6 +824,7 @@ hzip-boundary.test \
 hzip-empty-key.test \
 first-field.test \
 url-markup.test \
+bare-ampersand.test \
 privdic-home.test \
 iconvdash.aff \
 iconvdash.dic \
