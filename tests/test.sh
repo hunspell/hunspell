@@ -55,6 +55,7 @@ fi
 
 TEMPDIR=./testSubDir
 NAME="${1%.dic}"
+SCRIPT_DIR="$(dirname $0)"
 shift
 ENCODING=UTF-8 #io encoding passed with -i
 if [[ "$1" == "-i" && "$2" ]]; then
@@ -63,9 +64,9 @@ if [[ "$1" == "-i" && "$2" ]]; then
 fi
 shopt -s expand_aliases
 
-[[ "$HUNSPELL" = "" ]] && HUNSPELL="$(dirname $0)"/../src/tools/hunspell
-[[ "$ANALYZE" = "" ]] && ANALYZE="$(dirname $0)"/../src/tools/analyze
-[[ "$LIBTOOL" = "" ]] && LIBTOOL="$(dirname $0)"/../libtool
+[[ "$HUNSPELL" = "" ]] && HUNSPELL="$SCRIPT_DIR"/../src/tools/hunspell
+[[ "$ANALYZE" = "" ]] && ANALYZE="$SCRIPT_DIR"/../src/tools/analyze
+[[ "$LIBTOOL" = "" ]] && LIBTOOL="$SCRIPT_DIR"/../libtool
 libtool=($LIBTOOL)
 alias hunspell='"${libtool[@]}" --mode=execute "$HUNSPELL"'
 alias analyze='"${libtool[@]}" --mode=execute "$ANALYZE"'
