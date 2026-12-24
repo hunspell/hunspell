@@ -64,9 +64,9 @@ if [[ "$1" == "-i" && "$2" ]]; then
 fi
 shopt -s expand_aliases
 
-[[ "$HUNSPELL" = "" ]] && HUNSPELL="$SCRIPT_DIR"/../src/tools/hunspell
-[[ "$ANALYZE" = "" ]] && ANALYZE="$SCRIPT_DIR"/../src/tools/analyze
-[[ "$LIBTOOL" = "" ]] && LIBTOOL="$SCRIPT_DIR"/../libtool
+: "${HUNSPELL:=$SCRIPT_DIR/../src/tools/hunspell}"
+: "${ANALYZE:=$SCRIPT_DIR/../src/tools/analyze}"
+: "${LIBTOOL:=$SCRIPT_DIR/../libtool}"
 libtool=($LIBTOOL)
 alias hunspell='"${libtool[@]}" --mode=execute "$HUNSPELL"'
 alias analyze='"${libtool[@]}" --mode=execute "$ANALYZE"'
