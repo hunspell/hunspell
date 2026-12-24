@@ -59,7 +59,7 @@ class LaTeXParser : public TextParser {
   virtual bool next_token(std::string&);
 
  private:
-  int look_pattern(int col);
+  int look_pattern();
 };
 
 #endif
