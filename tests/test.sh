@@ -35,7 +35,7 @@ set -o pipefail
 export LC_ALL="C"
 
 function check_valgrind_log () {
-if [[ "$VALGRIND" != "" && -f $TEMPDIR/test.pid* ]]; then
+if [[ "$VALGRIND" && -f $TEMPDIR/test.pid* ]]; then
 	log=$(ls $TEMPDIR/test.pid*)
 	if ! grep -q 'ERROR SUMMARY: 0 error' $log; then
 		echo "Fail in $NAME $1 checking detected by Valgrind"
@@ -57,7 +57,7 @@ TEMPDIR=./testSubDir
 NAME="${1%.dic}"
 shift
 ENCODING=UTF-8 #io encoding passed with -i
-if [[ "$1" == "-i" && -n "$2" ]]; then
+if [[ "$1" == "-i" && "$2" ]]; then
 	ENCODING="$2"
 	shift 2
 fi
@@ -70,7 +70,7 @@ libtool=($LIBTOOL)
 alias hunspell='"${libtool[@]}" --mode=execute "$HUNSPELL"'
 alias analyze='"${libtool[@]}" --mode=execute "$ANALYZE"'
 
-if [[ "$VALGRIND" != "" ]]; then
+if [[ "$VALGRIND" ]]; then
 	mkdir -p $TEMPDIR/badlogs
 	rm -f $TEMPDIR/test.pid*
 	alias hunspell='"${libtool[@]}" --mode=execute valgrind --tool=$VALGRIND --leak-check=yes --show-reachable=yes --log-file=$TEMPDIR/test.pid "$HUNSPELL"'
@@ -92,7 +92,7 @@ if [[ -f $in_file ]]; then
 	out=$(hunspell -l -i "$ENCODING" "$@" -d "$in_dict" < "$in_file" \
 	      | tr -d "$CR")
 	if [[ $? -ne 0 ]]; then exit 2; fi
-	if [[ "$out" != "" ]]; then
+	if [[ "$out" ]]; then
 		echo "============================================="
 		echo "Fail in $NAME.good. Good words recognised as wrong:"
 		echo "$out"
@@ -109,7 +109,7 @@ if [[ -f $in_file ]]; then
 	out=$(hunspell -G -i "$ENCODING" "$@" -d "$in_dict" < "$in_file" \
 	      | tr -d "$CR") #strip carriage return for mingw builds
 	if [[ $? -ne 0 ]]; then exit 2; fi
-	if [[ "$out" != "" ]]; then
+	if [[ "$out" ]]; then
 		echo "============================================="
 		echo "Fail in $NAME.wrong. Bad words recognised as good:"
 		echo "$out"
