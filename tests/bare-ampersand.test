@@ -1,15 +1,24 @@
 #!/bin/sh
-# In HTML, a '&' that doesn't start a character entity must not hide the text after it.
+# In HTML, a '&' starts a character entity only if a name and a ';' follow it. The text
+# after any other '&' must be checked.
 DIR="$(dirname "$0")"
 HUNSPELL="${HUNSPELL:-$DIR/../src/tools/hunspell}"
 LIBTOOL="${LIBTOOL:-$DIR/../libtool}"
 CR=$(printf "\r")
 page='<p>hello & qqspace</p>
+<p>hello &qqpepper</p>
+<p>hello &qqcomma, &qqtag<b>hello</b> &qqfirst&hello; &qqend
+;</p>
 <p><a href="a.html?b=1&c=2">qqlink</a> hello&
 qqnextline</p>
 <p title="hello & hello">qqtitle</p>
 <p>&sect_abc_def; &#8217; &hello-hello; qqentity</p>'
 expected='qqspace
+qqpepper
+qqcomma
+qqtag
+qqfirst
+qqend
 qqlink
 qqnextline
 qqtitle

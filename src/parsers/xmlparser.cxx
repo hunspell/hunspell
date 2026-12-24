@@ -102,6 +102,14 @@ static bool is_entity_name_char(char c) {
          c == '_' || c == '-' || c == '.' || c == ':';
 }
 
+// is the '&' at pos the start of a character entity? Only a name that ends in ';'
+// counts, not the '&' of "a & b", "salt &pepper" or href="?a=1&b=2"
+static bool is_entity(const std::string& ln, size_t pos) {
+  for (pos++; pos < ln.size() && is_entity_name_char(ln[pos]); pos++)
+    ;
+  return pos < ln.size() && ln[pos] == ';';
+}
+
 /*
  * XML parser
  *
@@ -134,7 +142,7 @@ bool XMLParser::next_token(const char* PATTERN[][2],
           state = ST_WORD;
           token = head;
           head += strlen(latin1) - 1;
-        } else if (line[actual][head] == '&') {
+        } else if (line[actual][head] == '&' && is_entity(line[actual], head)) {
           state = ST_CHAR_ENTITY;
         }
         break;
@@ -208,7 +216,7 @@ bool XMLParser::next_token(const char* PATTERN[][2],
         } else if (is_wordchar(line[actual].c_str() + head) && (checkattr == 2)) {
           state = ST_WORD;
           token = head;
-        } else if (line[actual][head] == '&') {
+        } else if (line[actual][head] == '&' && is_entity(line[actual], head)) {
           state = ST_CHAR_ENTITY;
         }
         break;
@@ -217,10 +225,6 @@ bool XMLParser::next_token(const char* PATTERN[][2],
           state = prevstate;
           if (head)
             head--;
-        } else if (!is_entity_name_char(line[actual][head])) {
-          // a bare '&', for example in "a & b" or href="?a=1&b=2"
-          state = prevstate;
-          continue;
         }
     }
     if (next_char(line[actual], &head))
