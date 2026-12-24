@@ -72,7 +72,7 @@ alias analyze='"${libtool[@]}" --mode=execute "$ANALYZE"'
 
 if [[ "$VALGRIND" != "" ]]; then
 	mkdir $TEMPDIR 2> /dev/null || :
-	rm -f $TEMPDIR/test.pid* || :
+	rm -f $TEMPDIR/test.pid*
 	mkdir $TEMPDIR/badlogs 2> /dev/null || :
 	alias hunspell='"${libtool[@]}" --mode=execute valgrind --tool=$VALGRIND --leak-check=yes --show-reachable=yes --log-file=$TEMPDIR/test.pid "$HUNSPELL"'
 	alias analyze='"${libtool[@]}" --mode=execute valgrind --tool=$VALGRIND --leak-check=yes --show-reachable=yes --log-file=$TEMPDIR/test.pid "$ANALYZE"'
