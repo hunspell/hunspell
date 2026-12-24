@@ -71,9 +71,8 @@ alias hunspell='"${libtool[@]}" --mode=execute "$HUNSPELL"'
 alias analyze='"${libtool[@]}" --mode=execute "$ANALYZE"'
 
 if [[ "$VALGRIND" != "" ]]; then
-	mkdir -p $TEMPDIR
-	rm -f $TEMPDIR/test.pid*
 	mkdir -p $TEMPDIR/badlogs
+	rm -f $TEMPDIR/test.pid*
 	alias hunspell='"${libtool[@]}" --mode=execute valgrind --tool=$VALGRIND --leak-check=yes --show-reachable=yes --log-file=$TEMPDIR/test.pid "$HUNSPELL"'
 	alias analyze='"${libtool[@]}" --mode=execute valgrind --tool=$VALGRIND --leak-check=yes --show-reachable=yes --log-file=$TEMPDIR/test.pid "$ANALYZE"'
 fi
