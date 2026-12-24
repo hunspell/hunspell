@@ -1,0 +1,23 @@
+#!/bin/sh
+# In HTML, a '&' that doesn't start a character entity must not hide the text after it.
+DIR="$(dirname "$0")"
+HUNSPELL="${HUNSPELL:-$DIR/../src/tools/hunspell}"
+LIBTOOL="${LIBTOOL:-$DIR/../libtool}"
+CR=$(printf "\r")
+page='<p>hello & qqspace</p>
+<p><a href="a.html?b=1&c=2">qqlink</a> hello&
+qqnextline</p>
+<p title="hello & hello">qqtitle</p>
+<p>&sect_abc_def; &#8217; &hello-hello; qqentity</p>'
+expected='qqspace
+qqlink
+qqnextline
+qqtitle
+qqentity'
+out=$(printf '%s\n' "$page" | $LIBTOOL --mode=execute "$HUNSPELL" -d "$DIR/base_utf" -H -l 2>/dev/null | tr -d "$CR")
+if [ "$out" != "$expected" ]; then
+    echo "FAIL: bare-ampersand printed: $out"
+    exit 1
+fi
+echo "PASS: bare-ampersand"
+exit 0
