@@ -201,22 +201,23 @@ static bool before_first_argument(const std::string& ln, size_t pos) {
   return is_ascii_letter(c) && pos > 0 && is_ascii_letter(ln[pos - 1]);
 }
 
+// case is ignored on both sides
+static bool starts_with(const char* text, const char* pattern) {
+  while ((*pattern != '\0') && (tolower((unsigned char)*text) == tolower((unsigned char)*pattern))) {
+    text++;
+    pattern++;
+  }
+  return *pattern == '\0';
+}
+
 // the longest pattern that matches wins, so an entry and a longer one that starts with it can
-// be listed in any order, and case is ignored on both sides
-int LaTeXParser::look_pattern(int col) {
+// be listed in any order
+int LaTeXParser::look_pattern() {
   int best = -1;
   size_t best_len = 0;
   for (unsigned int i = 0; i < PATTERN_LEN; i++) {
-    const char* j = line[actual].c_str() + head;
-    const char* k = PATTERN[i].pat[col];
-    if (!k)
-      continue;
-    while ((*k != '\0') && (tolower((unsigned char)*j) == tolower((unsigned char)*k))) {
-      j++;
-      k++;
-    }
-    size_t len = size_t(k - PATTERN[i].pat[col]);
-    if (*k == '\0' && len > best_len) {
+    size_t len = strlen(PATTERN[i].pat[0]);
+    if (len > best_len && starts_with(line[actual].c_str() + head, PATTERN[i].pat[0])) {
       best = int(i);
       best_len = len;
     }
@@ -238,7 +239,6 @@ int LaTeXParser::look_pattern(int col) {
 
 bool LaTeXParser::next_token(std::string& t) {
   t.clear();
-  int i;
   int slash = 0;
   int apostrophe;
   for (;;) {
@@ -247,7 +247,7 @@ bool LaTeXParser::next_token(std::string& t) {
 
     switch (state) {
       case 0:  // non word chars
-        if ((pattern_num = look_pattern(0)) != -1) {
+        if ((pattern_num = look_pattern()) != -1) {
           if (PATTERN[pattern_num].pat[1]) {
             state = 2;
           } else {
@@ -300,8 +300,12 @@ bool LaTeXParser::next_token(std::string& t) {
         }
         break;
       case 2:  // comment, labels, etc
-        if (((i = look_pattern(1)) != -1) &&
-            (strcmp(PATTERN[i].pat[1], PATTERN[pattern_num].pat[1]) == 0)) {
+        if (PATTERN[pattern_num].pat[1][0] == '$' && line[actual][head] == '\\' &&
+            (line[actual][head + 1] == '\\' || line[actual][head + 1] == '$')) {
+          head++;  // \\ (linebreak) or \$ (dollar sign) in a formula
+        } else if (starts_with(line[actual].c_str() + head, PATTERN[pattern_num].pat[1])) {
+          // look only for the end of this entry: $$ in $a$$b$ is the end of one formula and the
+          // start of the next
           state = 0;
           head += strlen(PATTERN[pattern_num].pat[1]) - 1;
         }
