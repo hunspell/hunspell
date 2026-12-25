@@ -117,6 +117,7 @@ i54980.dic \
 maputf.dic \
 map_overlap.dic \
 reputf.dic \
+rep_map.dic \
 ignore.dic \
 ignoreutf.dic \
 right_to_left_mark.dic \
@@ -611,6 +612,10 @@ reputf.aff \
 reputf.dic \
 reputf.sug \
 reputf.wrong \
+rep_map.aff \
+rep_map.dic \
+rep_map.sug \
+rep_map.wrong \
 slash.aff \
 slash.dic \
 slash.good \

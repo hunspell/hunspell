@@ -113,6 +113,7 @@ class SuggestMgr {
   int maxcpdsugs;
   int complexprefixes;
   std::chrono::steady_clock::time_point suggest_start;
+  std::vector<std::string> mapwords;  // words with a REP suggestion, for mapsuggest()
 
  public:
   SuggestMgr(const std::string& tryme, unsigned int maxn, AffixMgr* aptr);
@@ -125,6 +126,10 @@ class SuggestMgr {
           // if test_simplesug == true, suggest() doesn't suggest compound words,
           // and it returns with true at the first suggestion found
           bool test_simplesug = false);
+  // add MAP suggestions after the REP suggestions of all case variants
+  void mapsuggest(std::vector<std::string>& slst,
+                  std::chrono::steady_clock::time_point start_time);
+  void clear_mapwords() { mapwords.clear(); }
   void ngsuggest(std::vector<std::string>& slst, const char* word, const std::vector<std::unique_ptr<HashMgr>>& rHMgr, int captype);
 
   std::string suggest_morph(const std::string& word);

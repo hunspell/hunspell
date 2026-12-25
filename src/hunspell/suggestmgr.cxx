@@ -251,8 +251,12 @@ bool SuggestMgr::suggest(std::vector<std::string>& slst,
       replchars(slst, word, cpdsuggest, info);
       if (slst.size() > i) {
         good_suggestion = true;
-        if (info & SPELL_BEST_SUG)
+        if (info & SPELL_BEST_SUG) {
+          // REP changes one place, so MAP can still find words that differ in several characters
+          if (!test_simplesug && !cpdsuggest && !(info & SPELL_WHOLE_REP))
+            mapwords.push_back(word);
           return true;
+        }
       }
     }
     if (std::chrono::steady_clock::now() - suggest_start > TIMELIMIT_SUGGESTION_MS)
@@ -421,6 +425,20 @@ void SuggestMgr::capchars(std::vector<std::string>& wlst,
   testsug(wlst, candidate, cpdsuggest, nullptr, nullptr, info);
 }
 
+void SuggestMgr::mapsuggest(std::vector<std::string>& slst,
+                            std::chrono::steady_clock::time_point start_time) {
+  int info = 0;
+  suggest_start = std::chrono::steady_clock::now();
+  // the caller drops the REP suggestions too if MAP uses up the global limit
+  if (suggest_start - start_time > TIMELIMIT_GLOBAL_MS - TIMELIMIT_SUGGESTION_MS)
+    mapwords.clear();
+  for (const auto& word : mapwords) {
+    if (slst.size() < maxSug)
+      mapchars(slst, word, 0, info);
+  }
+  mapwords.clear();
+}
+
 // suggestions for when chose the wrong char out of a related set
 size_t SuggestMgr::mapchars(std::vector<std::string>& wlst,
                             const std::string& word,
@@ -535,6 +553,10 @@ size_t SuggestMgr::replchars(std::vector<std::string>& wlst,
         // REP suggestions are the best, don't search other type of suggestions
         info |= SPELL_BEST_SUG;
       }
+      // a rule for the whole word is a listed misspelling, i.e. ph:
+      if (entry.pattern.size() == word.size() &&
+          std::find(wlst.begin(), wlst.end(), candidate) != wlst.end())
+        info |= SPELL_WHOLE_REP;
 
       // check REP suggestions with space
       if (sp != std::string::npos) {

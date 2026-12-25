@@ -87,6 +87,7 @@ static inline void HUNSPELL_WARNING(FILE*, const char*, ...) {}
 #define SPELL_WARN (1 << 6)
 #define SPELL_COMPOUND_2 (1 << 7)  // permit only 2 dictionary words in the compound
 #define SPELL_BEST_SUG (1 << 8)    // limit suggestions for the best ones, i.e. ph:
+#define SPELL_WHOLE_REP (1 << 9)   // a REP rule replaced the whole word
 
 #define MINCPDLEN 3
 #define MAXCOMPOUND 10

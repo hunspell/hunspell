@@ -1286,6 +1286,7 @@ std::vector<std::string> HunspellImpl::suggest_internal(const std::string& word,
     }
   }
 
+  pSMgr->clear_mapwords();
   switch (captype) {
     case NOCAP: {
       good |= pSMgr->suggest(slst, scw, &onlycmpdsug);
@@ -1399,6 +1400,7 @@ std::vector<std::string> HunspellImpl::suggest_internal(const std::string& word,
       good |= pSMgr->suggest(slst, wspace, &onlycmpdsug);
       if (std::chrono::steady_clock::now() - suggest_start > TIMELIMIT_GLOBAL_MS)
           return slst;
+      pSMgr->mapsuggest(slst, suggest_start);
       for (auto& j : slst) {
         mkallcap(j);
         if (pAMgr && pAMgr->get_checksharps()) {
@@ -1412,6 +1414,8 @@ std::vector<std::string> HunspellImpl::suggest_internal(const std::string& word,
       break;
     }
   }
+
+  pSMgr->mapsuggest(slst, suggest_start);
 
   // LANG_hu section: replace '-' with ' ' in Hungarian
   if (langnum == LANG_hu) {
