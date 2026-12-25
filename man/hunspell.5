@@ -324,6 +324,10 @@ Note I: It's very useful to define replacements for the most typical one-charact
 with REP you can add higher priority to a subset of the TRY suggestions (suggestion list
 begins with the REP suggestions).
 
+After a REP suggestion Hunspell adds only the MAP suggestions (see MAP), and
+none of them if the REP rule or the ph: field matches the whole word. A ph:
+pattern with an asterisk is a rule for a part of the word.
+
 Note II: To suggest separated words, specify spaces as underscores:
 
 .PP

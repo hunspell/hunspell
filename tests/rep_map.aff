@@ -1,0 +1,17 @@
+# A REP suggestion does not hide the MAP suggestions that differ in several
+# characters, but a ph: suggestion for the whole word does. MAP suggestions come
+# after the REP suggestions of all case variants (Lacus -> Locus).
+SET UTF-8
+TRY t
+MAXNGRAMSUGS 0
+NOSPLITSUGS
+
+REP 3
+REP c č
+REP la lo
+REP y i
+
+MAP 3
+MAP cč
+MAP uų
+MAP iy
