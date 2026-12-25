@@ -1595,7 +1595,7 @@ int dialog(TextParser* parser,
             w3.append("-/");
             w3.append(w2);
             w3.append("-");
-            if (putdic(w3, ui_enc, pMS)) {
+            if (!putdic(w3, ui_enc, pMS)) {
               dicwords.push_back(std::move(w3));
             }
             // save
