@@ -111,6 +111,10 @@ configure.
 For interactive user interface of Hunspell executable, use the
 `--with-ui` option.
 
+To install `hunspell-analyze`, `hunspell-chmorph`, `hunspell-munch` and
+`hunspell-unmunch` under their old names, without the `hunspell-` prefix,
+use the `--disable-tools-prefix` option.
+
 Optional developer packages:
 
   - ncurses (need for --with-ui), eg. libncursesw5 for UTF-8

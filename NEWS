@@ -2,6 +2,8 @@ XXXX-XX-XX: Hunspell 1.7.7 release:
   - The tools analyze, chmorph, munch and unmunch are now called
     hunspell-analyze, hunspell-chmorph, hunspell-munch and
     hunspell-unmunch (#596)
+  - New configure option --disable-tools-prefix to install those tools
+    under their old names
 
 2026-10-26: Hunspell 1.7.6 release:
   - add, add_with_flags, add_with_affix and remove apply the dictionary's

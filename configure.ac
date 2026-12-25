@@ -66,6 +66,15 @@ AC_ARG_ENABLE([tools],
 )
 AM_CONDITIONAL([BUILD_TOOLS], [test "x$enable_tools" != xno])
 
+AC_ARG_ENABLE([tools-prefix],
+	[AS_HELP_STRING([--disable-tools-prefix],[install hunspell-analyze, hunspell-chmorph, hunspell-munch and hunspell-unmunch without the hunspell- prefix])],
+	[],
+	[enable_tools_prefix=yes]
+)
+AS_IF([test "x$enable_tools_prefix" = xno],
+	[program_transform_name="s/^hunspell-//;$program_transform_name"]
+)
+
 AC_ARG_ENABLE([werror],
 	[AS_HELP_STRING([--enable-werror],[compile with -Wall -Wextra -Wconversion and treat warnings as errors])],
 	[],
