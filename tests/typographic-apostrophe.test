@@ -4,6 +4,7 @@
 DIR="$(dirname "$0")"
 HUNSPELL="${HUNSPELL:-$DIR/../src/tools/hunspell}"
 LIBTOOL="${LIBTOOL:-$DIR/../libtool}"
+export LC_ALL=C
 CR=$(printf "\r")
 for format in "" -H -t; do
     out=$(printf 'can\222t qqdoesn\222t\n' |
