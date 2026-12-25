@@ -301,27 +301,28 @@ The src/tools directory contains the following executables after compiling.
       - hunspell: main program for spell checking and others (see
         manual)
   - Example tools:
-      - analyze: example of spell checking, stemming and morphological
-        analysis
-      - chmorph: example of automatic morphological generation and
-        conversion
+      - hunspell-analyze: example of spell checking, stemming and
+        morphological analysis
+      - hunspell-chmorph: example of automatic morphological generation
+        and conversion
       - example: example of spell checking and suggestion
   - Tools for dictionary development:
       - affixcompress: dictionary generation from large (millions of
         words) vocabularies
       - makealias: alias compression (Hunspell only, not back compatible
         with MySpell)
-      - wordforms: word generation (Hunspell version of unmunch)
+      - wordforms: word generation (Hunspell version of
+        hunspell-unmunch)
       - hunzip: decompressor of hzip format
       - hzip: compressor of hzip format
-      - munch (DEPRECATED, use affixcompress): dictionary generation
-        from vocabularies (it needs an affix file, too).
-      - unmunch (DEPRECATED, use wordforms): list all recognized words
-        of a MySpell dictionary
+      - hunspell-munch (DEPRECATED, use affixcompress): dictionary
+        generation from vocabularies (it needs an affix file, too).
+      - hunspell-unmunch (DEPRECATED, use wordforms): list all
+        recognized words of a MySpell dictionary
 
 Example for morphological generation:
 
-    $ ~/hunspell/src/tools/analyze en_US.aff en_US.dic /dev/stdin
+    $ ~/hunspell/src/tools/hunspell-analyze en_US.aff en_US.dic /dev/stdin
     cat mice
     generate(cat, mice) = cats
     mouse cats
