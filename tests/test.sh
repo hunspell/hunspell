@@ -35,26 +35,26 @@ set -o pipefail
 export LC_ALL="C"
 
 function check_valgrind_log () {
-if [[ "$VALGRIND" && -f $TEMPDIR/test.pid* ]]; then
-	log=$(ls $TEMPDIR/test.pid*)
-	if ! grep -q 'ERROR SUMMARY: 0 error' $log; then
+if [[ "$VALGRIND" && -f $log ]]; then
+	if ! grep -q 'ERROR SUMMARY: 0 error' "$log"; then
 		echo "Fail in $NAME $1 checking detected by Valgrind"
 		echo "$log Valgrind log file moved to $TEMPDIR/badlogs"
-		mv $log $TEMPDIR/badlogs
+		mv "$log" $TEMPDIR/badlogs
 		exit 1
 	fi
-	if grep -q 'LEAK SUMMARY' $log; then
+	if grep -q 'LEAK SUMMARY' "$log"; then
 		echo "Memory leak in $NAME $1 checking detected by Valgrind"
 		echo "$log Valgrind log file moved to $TEMPDIR/badlogs"
-		mv $log $TEMPDIR/badlogs
+		mv "$log" $TEMPDIR/badlogs
 		exit 1
 	fi
-	rm -f $log
+	rm -f "$log"
 fi
 }
 
 TEMPDIR=./testSubDir
 NAME="${1%.dic}"
+log="$TEMPDIR/$(basename "$NAME").valgrind"
 SCRIPT_DIR="$(dirname $0)"
 shift
 ENCODING=UTF-8 #io encoding passed with -i
@@ -73,9 +73,9 @@ alias analyze='"${libtool[@]}" --mode=execute "$ANALYZE"'
 
 if [[ "$VALGRIND" ]]; then
 	mkdir -p $TEMPDIR/badlogs
-	rm -f $TEMPDIR/test.pid*
-	alias hunspell='"${libtool[@]}" --mode=execute valgrind --tool=$VALGRIND --leak-check=yes --show-reachable=yes --log-file=$TEMPDIR/test.pid "$HUNSPELL"'
-	alias analyze='"${libtool[@]}" --mode=execute valgrind --tool=$VALGRIND --leak-check=yes --show-reachable=yes --log-file=$TEMPDIR/test.pid "$ANALYZE"'
+	rm -f "$log"
+	alias hunspell='"${libtool[@]}" --mode=execute valgrind --tool=$VALGRIND --leak-check=yes --show-reachable=yes --log-file="$log" "$HUNSPELL"'
+	alias analyze='"${libtool[@]}" --mode=execute valgrind --tool=$VALGRIND --leak-check=yes --show-reachable=yes --log-file="$log" "$ANALYZE"'
 fi
 
 CR=$(printf "\r")
