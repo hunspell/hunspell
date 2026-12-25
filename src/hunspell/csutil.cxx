@@ -202,6 +202,8 @@ int u8_u16(std::vector<w_char>& dest, const std::string& src, bool only_convert_
           cp = ((b0 & 0x0f) << 12) | ((b1 & 0x3f) << 6) | (static_cast<uint8_t>(p[1]) & 0x3f);
           if (cp < 0x800)
             cp = 0xfffd;  // overlong
+          else if (cp >= 0xd800 && cp <= 0xdfff)
+            cp = 0xfffd;  // surrogate half, not valid in UTF-8
           ++p;  // step past first cont; loop bottom steps past second cont
         } else {
           warn_missing_cont(src, p);
