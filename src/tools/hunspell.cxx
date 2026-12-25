@@ -1462,8 +1462,18 @@ int dialog(TextParser* parser,
             break;
           }
 
-          std::string i(temp);
+          bool unconvertible = false;
+          std::string i = chenc(temp, ui_enc, io_enc, nullptr, &unconvertible);
           free(temp);
+          if (unconvertible) {
+            dialogscreen(parser, token, filename, forbidden, wlst);
+            printw(gettext(
+                "This word cannot be converted to the encoding of the file. "
+                "Press any key!"));
+            getch();
+            dialogscreen(parser, token, filename, forbidden, wlst);
+            break;
+          }
           if (checkapos) {
             mystrrep(i, "'", UTF8_APOS);
           }
