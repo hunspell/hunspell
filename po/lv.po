@@ -8,8 +8,8 @@ msgstr ""
 "Project-Id-Version: hunspell 1.7.1\n"
 "Report-Msgid-Bugs-To: https://github.com/hunspell/hunspell/issues\n"
 "POT-Creation-Date: 2026-09-30 08:46+0000\n"
-"PO-Revision-Date: 2023-11-06 18:25+0000\n"
-"Last-Translator: Andy Sensei <mm78963214+weblate@gmail.com>\n"
+"PO-Revision-Date: 2026-12-25 16:22+0000\n"
+"Last-Translator: Rihards Priedītis <rprieditis@gmail.com>\n"
 "Language-Team: Latvian <https://hosted.weblate.org/projects/hunspell/"
 "translations/lv/>\n"
 "Language: lv\n"
@@ -18,7 +18,7 @@ msgstr ""
 "Content-Transfer-Encoding: 8bit\n"
 "Plural-Forms: nplurals=3; plural=(n % 10 == 0 || n % 100 >= 11 && n % 100 <= "
 "19) ? 0 : ((n % 10 == 1 && n % 100 != 11) ? 1 : 2);\n"
-"X-Generator: Weblate 5.2-dev\n"
+"X-Generator: Weblate 2027.1.0.dev0\n"
 
 #: src/tools/hunspell.cxx:282 src/tools/hunspell.cxx:402
 #, c-format
@@ -31,18 +31,17 @@ msgid "error - iconv: %s -> %s\n"
 msgstr "kļūda - iconv: %s -> %s\n"
 
 #: src/tools/hunspell.cxx:342 src/tools/hunspell.cxx:364
-#, fuzzy, c-format
-#| msgid "error - iconv_open: %s -> %s\n"
+#, c-format
 msgid "error - iconv_open: %s -> UTF-8\n"
-msgstr "kļūda - iconv_open: %s -> %s\n"
+msgstr "kļūda - iconv_open: %s -> UTF-8\n"
 
 #: src/tools/hunspell.cxx:621
 msgid "error - missing HOME variable\n"
-msgstr "kļūda - trūkst HOME mainīgā\n"
+msgstr "kļūda - trūkst mainīgā HOME\n"
 
 #: src/tools/hunspell.cxx:746 src/tools/hunspell.cxx:1647
 msgid "Can't create tmp dir"
-msgstr "Kļūda, veidojot pagaidu direktoriju"
+msgstr "Neizdevās izveidot pagaidu direktoriju"
 
 #: src/tools/hunspell.cxx:750 src/tools/hunspell.cxx:1653
 #: src/tools/hunspell.cxx:2141 src/tools/hunspell.cxx:2373
@@ -55,12 +54,12 @@ msgstr "Nevar atvērt %s.\n"
 #: src/tools/hunspell.cxx:1630 src/tools/hunspell.cxx:1665
 #: src/tools/hunspell.cxx:1676
 msgid "Can't open inputfile"
-msgstr "Neizdevās atvērt ievades failu"
+msgstr "Nevar atvērt ievades datni"
 
 #: src/tools/hunspell.cxx:929
 #, c-format
 msgid "Line %d: %s -> "
-msgstr "Rinda %d: %s -> "
+msgstr "%d. rinda: %s -> "
 
 #: src/tools/hunspell.cxx:1221
 msgid "FORBIDDEN!"
@@ -76,7 +75,7 @@ msgid ""
 "\t%s\t\tFile: %s\n"
 "\n"
 msgstr ""
-"\t%s\t\tFails: %s\n"
+"\t%s\t\tDatne: %s\n"
 "\n"
 
 #. TRANSLATORS: the capital letters are shortcuts, mark one letter similarly
@@ -88,8 +87,8 @@ msgid ""
 "[SPACE] R)epl A)ccept I)nsert U)ncap S)tem Q)uit e(X)it or ? for help\n"
 msgstr ""
 "\n"
-"[Atstarpe] aiz(S)tāt A)kceptēt I)evietot M)azie burti P)amatforma i(Z)iet "
-"B)eigt vai ? lai saņemtu palīdzību\n"
+"[ATST.] aiz(S)tāt A)kceptēt I)evietot M)azie P)amatforma i(Z)iet B)eigt vai "
+"?\n"
 
 #: src/tools/hunspell.cxx:1363
 msgid ""
@@ -99,11 +98,11 @@ msgid ""
 "next to each one.  You have the option of replacing the word\n"
 "completely, or choosing one of the suggested words.\n"
 msgstr ""
-"Ikreiz, kad tiek atrasts vārdnīcā neiekļauts vārds\n"
-"tas tiek drukāts uz ekrāna pirmās rindiņas.  Ja vārdnīca\n"
-"satur līdzīgus vārdus, tie ir uzskaitīti ar skaitli\n"
-"blakus katram.  Jums ir iespēja aizstāt vārdu\n"
-"pilnībā, vai izvēloties kādu no ieteiktajiem vārdiem.\n"
+"Ja tiek atrasts vārds, kura nav vārdnīcā,\n"
+"tas tiek parādīts ekrāna pirmajā rindā.  Ja vārdnīcā\n"
+"ir līdzīgi vārdi, tie tiek uzskaitīti ar numuru\n"
+"blakus katram.  Vārdu var aizstāt pilnībā\n"
+"vai izvēlēties kādu no ieteiktajiem vārdiem.\n"
 
 #: src/tools/hunspell.cxx:1369
 msgid ""
@@ -112,34 +111,37 @@ msgid ""
 "\n"
 msgstr ""
 "\n"
-"Komandas ir:\n"
+"Komandas:\n"
 "\n"
 
 #: src/tools/hunspell.cxx:1370
 msgid "R\tReplace the misspelled word completely.\n"
-msgstr "R\tPilnībā aizstāt nepareizi uzrakstīto vārdu.\n"
+msgstr "S\tPilnībā aizstāt nepareizi uzrakstīto vārdu.\n"
 
 #: src/tools/hunspell.cxx:1371
 msgid "Space\tAccept the word this time only.\n"
-msgstr "Atstarpe\tPieņemiet vārdu tikai šoreiz.\n"
+msgstr "Atst.\tAkceptēt vārdu tikai šoreiz.\n"
 
 #: src/tools/hunspell.cxx:1373
 msgid "A\tAccept the word for the rest of this session.\n"
-msgstr "A\tAkceptēt vārdu šīs sesijas laikā.\n"
+msgstr "A\tAkceptēt vārdu līdz šīs sesijas beigām.\n"
 
 #: src/tools/hunspell.cxx:1375
 msgid "I\tAccept the word, and put it in your private dictionary.\n"
-msgstr "I\tPieņemiet vārdu un ievietojiet to savā privātajā vārdnīcā.\n"
+msgstr "I\tAkceptēt vārdu un ievietot to personiskajā vārdnīcā.\n"
 
 #: src/tools/hunspell.cxx:1377
 msgid "U\tAccept and add lowercase version to private dictionary.\n"
-msgstr "U\tAkceptēt un pievienot mazo burtu versiju privātajai vārdnīcai.\n"
+msgstr ""
+"M\tAkceptēt un pievienot personiskajai vārdnīcai variantu ar mazo burtu.\n"
 
 #: src/tools/hunspell.cxx:1379
 msgid ""
 "S\tAsk a stem and a model word and store them in the private dictionary.\n"
 "\tThe stem will be accepted also with the affixes of the model word.\n"
 msgstr ""
+"P\tPrasīt pamatformu un paraugvārdu un saglabāt tos personiskajā vārdnīcā.\n"
+"\tPamatforma tiks akceptēta arī ar paraugvārda afiksiem.\n"
 
 #: src/tools/hunspell.cxx:1383
 msgid "0-n\tReplace with one of the suggested words.\n"
@@ -149,20 +151,19 @@ msgstr "0-n\tAizstāt ar vienu no ieteiktajiem vārdiem.\n"
 msgid ""
 "X\tWrite the rest of this file, ignoring misspellings, and start next file.\n"
 msgstr ""
-"X\tUzrakstiet atlikušo faila daļu, ignorējot pareizrakstības kļūdas, un "
-"startējiet nākamo failu.\n"
+"B\tIerakstīt atlikušo datnes daļu, ignorējot kļūdas, un sākt nākamo datni.\n"
 
 #: src/tools/hunspell.cxx:1388
 msgid "Q\tQuit immediately. Asks for confirmation. Leaves file unchanged.\n"
-msgstr "Q\tIziet nekavējoties. Lūdz apstiprinājumu. Atstāj failu nerediģētu.\n"
+msgstr "Z\tNekavējoties iziet. Prasa apstiprinājumu. Atstāj datni nemainītu.\n"
 
 #: src/tools/hunspell.cxx:1390
 msgid "^Z\tSuspend program. Restart with fg command.\n"
-msgstr "^Z\tApturiet programmu. Restartēt ar fg komandu.\n"
+msgstr "^Z\tApturēt programmu. Atsākt ar komandu fg.\n"
 
 #: src/tools/hunspell.cxx:1391
 msgid "?\tShow this help screen.\n"
-msgstr "?\tRādīt šo palīdzības ekrānu.\n"
+msgstr "?\tParādīt šo palīdzības ekrānu.\n"
 
 #: src/tools/hunspell.cxx:1392
 msgid ""
@@ -170,7 +171,7 @@ msgid ""
 "-- Type space to continue -- \n"
 msgstr ""
 "\n"
-"-- Nospiediet Atstarpe, lai turpinātu -- \n"
+"-- Lai turpinātu, nospiediet atstarpi -- \n"
 
 #. TRANSLATORS: translate this letter according to the shortcut letter
 #. used
@@ -197,7 +198,7 @@ msgstr "i"
 #: src/tools/hunspell.cxx:1450 src/tools/hunspell.cxx:1545
 #, c-format
 msgid "Cannot update personal dictionary."
-msgstr "Neizdevās atjaunināt personisko vārdnīcu."
+msgstr "Nevar atjaunināt personisko vārdnīcu."
 
 #. TRANSLATORS: translate this letter according to the shortcut letter
 #. used
@@ -223,7 +224,7 @@ msgstr "Paraugvārds (līdzīgs vārdnīcas vārds): "
 
 #: src/tools/hunspell.cxx:1552
 msgid "Model word must be in the dictionary. Press any key!"
-msgstr "Vārda paraugam jābūt vārdnīcā. Nospiediet jebkuru taustiņu!"
+msgstr "Paraugvārdam jābūt vārdnīcā. Nospiediet jebkuru taustiņu!"
 
 #. TRANSLATORS: translate this letter according to the shortcut letter
 #. used
@@ -241,7 +242,7 @@ msgstr "z"
 
 #: src/tools/hunspell.cxx:1571
 msgid "Are you sure you want to throw away your changes? "
-msgstr "Vai tiešām vēlaties atmest savas izmaiņas? "
+msgstr "Vai tiešām vēlaties atmest izmaiņas? (j/n) "
 
 #. TRANSLATORS: translate this letter according to the shortcut
 #. * letter y)es
@@ -251,46 +252,44 @@ msgstr "j"
 
 #: src/tools/hunspell.cxx:1686
 msgid "Can't create tempfile"
-msgstr "Neizdevās izveidot pagaidu failu"
+msgstr "Neizdevās izveidot pagaidu datni"
 
 #: src/tools/hunspell.cxx:1731
 msgid "Can't open outputfile"
-msgstr "Neizdevās atvērt izvades failu"
+msgstr "Nevar atvērt izvades datni"
 
 #: src/tools/hunspell.cxx:1940
 msgid "Usage: hunspell [OPTION]... [FILE]...\n"
-msgstr "Izmantošana: hunspell [OPCIJA]... [FAILS]...\n"
+msgstr "Lietošana: hunspell [OPCIJA]... [DATNE]...\n"
 
 #: src/tools/hunspell.cxx:1941
 msgid ""
 "Check spelling of each FILE. Without FILE, check standard input.\n"
 "\n"
 msgstr ""
-"Pārbaudiet pareizrakstību katra FAILĀ. Ja FAILS nav norādīts, pārbaudīt "
+"Pārbauda katras DATNES pareizrakstību. Ja DATNE nav norādīta, pārbauda "
 "standarta ievadi.\n"
 "\n"
 
 #: src/tools/hunspell.cxx:1943
 msgid "  -1\t\tcheck only first field in lines (delimiter = tabulator)\n"
-msgstr "  -1\t\trindās pārbaudīt tikai pirmo lauku (atdalītājs= tabulators)\n"
+msgstr "  -1\t\tpārbaudīt tikai pirmo lauku rindās (atdalītājs = tabulators)\n"
 
 #: src/tools/hunspell.cxx:1945
 msgid "  -a\t\tIspell's pipe interface\n"
-msgstr "  -a\t\tkanāla interfeiss Ispell\n"
+msgstr "  -a\t\tIspell konveijera saskarne\n"
 
 #: src/tools/hunspell.cxx:1946
 msgid "  --check-url\tcheck URLs, e-mail addresses and directory paths\n"
-msgstr ""
-"  --check-url\tpārbaudiet vietrāžus URL, e-pasta adreses un direktoriju "
-"ceļus\n"
+msgstr "  --check-url\tpārbaudīt URL, e-pasta adreses un direktoriju ceļus\n"
 
 #: src/tools/hunspell.cxx:1951
 msgid "  --check-apostrophe\tcheck Unicode typographic apostrophe\n"
-msgstr "  --check-apostrophe\tpārbaudīt unikoda tipogrāfisko apostrofu\n"
+msgstr "  --check-apostrophe\tpārbaudīt Unicode tipogrāfisko apostrofu\n"
 
 #: src/tools/hunspell.cxx:1953
 msgid "  -d d[,d2,...]\tuse d (d2 etc.) dictionaries\n"
-msgstr "  -d d[,d2,...]\tlietot d (d2 utt.) vārdnīcas\n"
+msgstr "  -d d[,d2,...]\tlietot vārdnīcas d (d2 utt.)\n"
 
 #: src/tools/hunspell.cxx:1954
 msgid "  -D\t\tshow available dictionaries\n"
@@ -298,7 +297,7 @@ msgstr "  -D\t\trādīt pieejamās vārdnīcas\n"
 
 #: src/tools/hunspell.cxx:1955
 msgid "  -G\t\tprint only correct words or lines\n"
-msgstr "  -G\t\tdrukāt tikai pareizos vārdus vai rindkopas\n"
+msgstr "  -G\t\tizvadīt tikai pareizos vārdus vai rindas\n"
 
 #: src/tools/hunspell.cxx:1956
 msgid "  -h, --help\tdisplay this help and exit\n"
@@ -306,7 +305,7 @@ msgstr "  -h, --help\tparādīt šo palīdzību un iziet\n"
 
 #: src/tools/hunspell.cxx:1957
 msgid "  -H\t\tHTML input file format\n"
-msgstr "  -H\t\tHTML ievades faila formāts\n"
+msgstr "  -H\t\tHTML ievades datnes formāts\n"
 
 #: src/tools/hunspell.cxx:1958
 msgid "  -i enc\tinput encoding\n"
@@ -314,98 +313,105 @@ msgstr "  -i enc\tievades kodējums\n"
 
 #: src/tools/hunspell.cxx:1959
 msgid "  -l\t\tprint misspelled words\n"
-msgstr "  -l\t\tdrukāt nepareizi uzrakstītus vārdus\n"
+msgstr "  -l\t\tizvadīt nepareizi uzrakstītos vārdus\n"
 
 #: src/tools/hunspell.cxx:1960
 msgid "  -L\t\tprint lines with misspelled words\n"
-msgstr "  -L\t\tdrukāt rindkopas ar nepareizi uzrakstītiem vārdiem\n"
+msgstr "  -L\t\tizvadīt rindas ar nepareizi uzrakstītiem vārdiem\n"
 
 #: src/tools/hunspell.cxx:1962
 msgid "  -m \t\tanalyze the words of the input text\n"
-msgstr ""
+msgstr "  -m \t\tanalizēt ievades teksta vārdus\n"
 
 #: src/tools/hunspell.cxx:1963
 msgid "  -n\t\tnroff/troff input file format\n"
-msgstr ""
+msgstr "  -n\t\tnroff/troff ievades datnes formāts\n"
 
 #: src/tools/hunspell.cxx:1967
 msgid "  -O\t\tOpenDocument (ODF or Flat ODF) input file format\n"
-msgstr ""
+msgstr "  -O\t\tOpenDocument (ODF vai Flat ODF) ievades datnes formāts\n"
 
 #: src/tools/hunspell.cxx:1968
 msgid "  -p dict\tset dict custom dictionary\n"
-msgstr ""
+msgstr "  -p dict\tiestatīt pielāgoto vārdnīcu dict\n"
 
 #: src/tools/hunspell.cxx:1970
 msgid ""
 "  --no-default-personal\n"
 "\t\tdon't use the default personal dictionary\n"
 msgstr ""
+"  --no-default-personal\n"
+"\t\tnelietot noklusējuma personisko vārdnīcu\n"
 
 #: src/tools/hunspell.cxx:1973
 msgid "  -r\t\twarn of the potential mistakes (rare words)\n"
-msgstr ""
+msgstr "  -r\t\tbrīdināt par iespējamām kļūdām (reti vārdi)\n"
 
 #: src/tools/hunspell.cxx:1976
 msgid "  -P password\tset password for encrypted dictionaries\n"
-msgstr ""
+msgstr "  -P password\tiestatīt šifrēto vārdnīcu paroli\n"
 
 #: src/tools/hunspell.cxx:1977
 msgid "  -s \t\tstem the words of the input text\n"
-msgstr ""
+msgstr "  -s \t\tnoteikt ievades teksta vārdu pamatformas\n"
 
 #: src/tools/hunspell.cxx:1978
 msgid "  -S \t\tsuffix words of the input text\n"
-msgstr ""
+msgstr "  -S \t\tizvadīt sufiksus, ko var pievienot ievades teksta vārdiem\n"
 
 #: src/tools/hunspell.cxx:1979
 msgid "  -t\t\tTeX/LaTeX input file format\n"
-msgstr ""
+msgstr "  -t\t\tTeX/LaTeX ievades datnes formāts\n"
 
 #: src/tools/hunspell.cxx:1981
 msgid "  --trace\treport how each input word was decided\n"
-msgstr ""
+msgstr "  --trace\tziņot, kā pieņemts lēmums par katru ievades vārdu\n"
 
 #: src/tools/hunspell.cxx:1983
-#, fuzzy
-#| msgid "  -L\t\tprint lines with misspelled words\n"
 msgid "  -u\t\tprint the line number, misspelled word and first suggestion\n"
-msgstr "  -L\t\tdrukāt rindkopas ar nepareizi uzrakstītiem vārdiem\n"
+msgstr ""
+"  -u\t\tizvadīt rindas numuru, nepareizi uzrakstīto vārdu un pirmo "
+"ieteikumu\n"
 
 #: src/tools/hunspell.cxx:1986
 msgid ""
 "  -U\t\tprint the input text with each misspelled word replaced by its\n"
 "\t\tfirst suggestion\n"
 msgstr ""
+"  -U\t\tizvadīt ievades tekstu, katru nepareizi uzrakstīto vārdu aizstājot\n"
+"\t\tar tā pirmo ieteikumu\n"
 
 #: src/tools/hunspell.cxx:1989
 msgid "  -u2\t\tprint the replacements that -U would make, as a sed script\n"
-msgstr ""
+msgstr "  -u2\t\tizvadīt aizstāšanas, ko veiktu -U, kā sed skriptu\n"
 
 #: src/tools/hunspell.cxx:1992
-#, fuzzy
-#| msgid "  -L\t\tprint lines with misspelled words\n"
 msgid ""
 "  -u3\t\tprint the file name and line number with each misspelled word\n"
-msgstr "  -L\t\tdrukāt rindkopas ar nepareizi uzrakstītiem vārdiem\n"
+msgstr ""
+"  -u3\t\tizvadīt pie katra nepareizā vārda datnes nosaukumu un rindas "
+"numuru\n"
 
 #: src/tools/hunspell.cxx:1994
 msgid "  -v, --version\tprint version number\n"
-msgstr ""
+msgstr "  -v, --version\tizvadīt versijas numuru\n"
 
 #: src/tools/hunspell.cxx:1996
 msgid "  -vv\t\tprint Ispell compatible version number\n"
-msgstr ""
+msgstr "  -vv\t\tizvadīt ar Ispell saderīgu versijas numuru\n"
 
 #: src/tools/hunspell.cxx:1997
 msgid "  -w\t\tprint misspelled words (= lines) from one word/line input.\n"
 msgstr ""
+"  -w\t\tizvadīt nepareizos vārdus (= rindas), ja ievadē ir pa vārdam rindā.\n"
 
 #: src/tools/hunspell.cxx:1999
 msgid ""
 "  -X\t\tXML input file format\n"
 "\n"
 msgstr ""
+"  -X\t\tXML ievades datnes formāts\n"
+"\n"
 
 #: src/tools/hunspell.cxx:2003
 msgid ""
@@ -426,10 +432,30 @@ msgid ""
 "         hunspell -p words *.odt\n"
 "\n"
 msgstr ""
+"Piemērs: hunspell -d en_US file.txt    # interaktīva pareizrakstības "
+"pārbaude\n"
+"         hunspell -i utf-8 file.txt    # pārbaudīt datni UTF-8 kodējumā\n"
+"         hunspell -l *.odt             # izvadīt ODF datņu nepareizi "
+"uzrakstītos vārdus\n"
+"\n"
+"         # Ātra ODF dokumentu labošana, izveidojot personisko vārdnīcu\n"
+"\n"
+"         # 1. Izveidojiet saīsinātu nepareizi uzrakstīto un nezināmo vārdu "
+"sarakstu:\n"
+"\n"
+"         hunspell -l *.odt | sort | uniq >words\n"
+"\n"
+"         # 2. Teksta redaktorā izdzēsiet no datnes nepareizi uzrakstītos "
+"vārdus.\n"
+"         # 3. Lietojiet šo personisko vārdnīcu, lai izlabotu izdzēstos "
+"vārdus:\n"
+"\n"
+"         hunspell -p words *.odt\n"
+"\n"
 
 #: src/tools/hunspell.cxx:2018
 msgid "Bug reports: http://hunspell.github.io/\n"
-msgstr "Kļūdu atskaites: http://hunspell.github.io/\n"
+msgstr "Kļūdu ziņojumi: http://hunspell.github.io/\n"
 
 #: src/tools/hunspell.cxx:2026
 msgid ""
@@ -440,6 +466,12 @@ msgid ""
 "Myspell's copyright (C) Kevin Hendricks, 2001-2002, License: BSD.\n"
 "\n"
 msgstr ""
+"\n"
+"Copyright (C) 2002-2022 László Németh. Licence: MPL/GPL/LGPL.\n"
+"\n"
+"Balstīts uz OpenOffice.org bibliotēku Myspell.\n"
+"Myspell autortiesības (C) Kevin Hendricks, 2001-2002, licence: BSD.\n"
+"\n"
 
 #: src/tools/hunspell.cxx:2031
 msgid ""
@@ -447,6 +479,11 @@ msgid ""
 "warranty; not even for MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE,\n"
 "to the extent permitted by law.\n"
 msgstr ""
+"Šī ir brīvā programmatūra; kopēšanas nosacījumus skatiet pirmkodā.  Ciktāl "
+"to\n"
+"pieļauj likums, NAV NEKĀDAS garantijas; pat ne par PIEMĒROTĪBU PĀRDOŠANAI "
+"vai\n"
+"ATBILSTĪBU NOTEIKTAM MĒRĶIM.\n"
 
 #: src/tools/hunspell.cxx:2258
 #, c-format
@@ -454,10 +491,12 @@ msgid ""
 "SEARCH PATH:\n"
 "%s\n"
 msgstr ""
+"MEKLĒŠANAS CEĻŠ:\n"
+"%s\n"
 
 #: src/tools/hunspell.cxx:2262
 msgid "AVAILABLE DICTIONARIES (path is not mandatory for -d option):\n"
-msgstr ""
+msgstr "PIEEJAMĀS VĀRDNĪCAS (opcijai -d ceļš nav obligāts):\n"
 
 #: src/tools/hunspell.cxx:2276 src/tools/hunspell.cxx:2296
 #, c-format
@@ -466,20 +505,23 @@ msgid ""
 "%s\n"
 "%s\n"
 msgstr ""
+"IELĀDĒTĀ VĀRDNĪCA:\n"
+"%s\n"
+"%s\n"
 
 #: src/tools/hunspell.cxx:2299
 #, c-format
 msgid "error - %s exceeds dictionary limit.\n"
-msgstr ""
+msgstr "kļūda - %s pārsniedz vārdnīcu skaita ierobežojumu.\n"
 
 #: src/tools/hunspell.cxx:2305
 #, c-format
 msgid "Can't open affix or dictionary files for dictionary named \"%s\".\n"
-msgstr ""
+msgstr "Nevar atvērt vārdnīcas \"%s\" afiksu vai vārdnīcas datnes.\n"
 
 #: src/tools/hunspell.cxx:2403
 msgid "Hunspell has been compiled without Ncurses user interface.\n"
-msgstr "Hunspell ir kompilēts bez Ncurses lietotāja interfeisa.\n"
+msgstr "Hunspell ir kompilēts bez Ncurses lietotāja saskarnes.\n"
 
 #, c-format
 #~ msgid "error - iconv_open: UTF-8 -> %s\n"
