@@ -655,6 +655,16 @@ char* scanline(const char* message) {
 }
 #endif
 
+// convert a word of the input to the encoding of a dictionary
+static std::string to_dic_enc(const std::string& word, const char* enc, bool* failed = nullptr) {
+  std::string buf(word);
+  // 8-bit encoded dictionaries need ASCII apostrophes (eg. English
+  // dictionaries)
+  if (strcmp(enc, "UTF-8") != 0)
+    mystrrep(buf, io_apos, "'");
+  return chenc(buf, io_enc, enc, nullptr, failed);
+}
+
 // check words in the dictionaries (and set first checked dictionary)
 bool check(Hunspell** pMS, int* d, const std::string& token, int* info, std::string* root) {
   std::string word(token);
@@ -663,15 +673,10 @@ bool check(Hunspell** pMS, int* d, const std::string& token, int* info, std::str
     return false;
   int fit = -1;
   for (int i = 0; i < dmax; ++i) {
-    std::string buf(word);
-    // 8-bit encoded dictionaries need ASCII apostrophes (eg. English
-    // dictionaries)
-    if (strcmp(dic_enc[*d], "UTF-8") != 0)
-      mystrrep(buf, io_apos, "'");
     // a word with a character that the encoding of the dictionary lacks
     // is not in the dictionary
     bool unconvertible = false;
-    buf = chenc(buf, io_enc, dic_enc[*d], nullptr, &unconvertible);
+    std::string buf = to_dic_enc(word, dic_enc[*d], &unconvertible);
     if (!unconvertible && fit == -1)
       fit = *d;
     if (!unconvertible &&
@@ -957,7 +962,7 @@ nextline:
             if (!check(pMS, &d, parser->get_word(token), &info, nullptr)) {
               bad = 1;
               std::vector<std::string> wlst =
-                  suggest_keeping_dots(pMS[d], chenc(parser->get_word(token), io_enc, dic_enc[d]));
+                  suggest_keeping_dots(pMS[d], to_dic_enc(parser->get_word(token), dic_enc[d]));
               if (!wlst.empty()) {
                 std::string best_io = chenc(wlst[0], dic_enc[d], io_enc);
                 std::string orig_token(token);
@@ -982,10 +987,10 @@ nextline:
 
           case STEM: {
             std::vector<std::string> result =
-              pMS[d]->stem(chenc(token, io_enc, dic_enc[d]));
+              pMS[d]->stem(to_dic_enc(token, dic_enc[d]));
             if (result.empty() && !token.empty() && token[token.size() - 1] == '.') {
               token.resize(token.size() - 1);
-              result = pMS[d]->stem(chenc(token, io_enc, dic_enc[d]));
+              result = pMS[d]->stem(to_dic_enc(token, dic_enc[d]));
             }
             std::string token_ui = chenc(token, io_enc, ui_enc);
             for (const auto& i : result) {
@@ -998,7 +1003,7 @@ nextline:
           }
 
           case SUFFIX: {
-            std::vector<std::string> wlst = pMS[d]->suffix_suggest(chenc(token, io_enc, dic_enc[d]));
+            std::vector<std::string> wlst = pMS[d]->suffix_suggest(to_dic_enc(token, dic_enc[d]));
             for (const auto& j : wlst) {
               fprintf(stdout, "Suffix Suggestions are %s \n", chenc(j, dic_enc[d], ui_enc).c_str());
             }
@@ -1007,10 +1012,10 @@ nextline:
           }
           case ANALYZE: {
             std::vector<std::string> result =
-              pMS[d]->analyze(chenc(token, io_enc, dic_enc[d]));
+              pMS[d]->analyze(to_dic_enc(token, dic_enc[d]));
             if (result.empty() && !token.empty() && token[token.size() - 1] == '.') {
               token.resize(token.size() - 1);
-              result = pMS[d]->analyze(chenc(token, io_enc, dic_enc[d]));
+              result = pMS[d]->analyze(to_dic_enc(token, dic_enc[d]));
             }
             std::string token_ui = chenc(token, io_enc, ui_enc);
             for (const auto& i : result) {
@@ -1023,7 +1028,7 @@ nextline:
           }
 
           case TRACE: {
-            pMS[d]->spell(chenc(token, io_enc, dic_enc[d]));
+            pMS[d]->spell(to_dic_enc(token, dic_enc[d]));
             fflush(stdout);
             continue;
           }
@@ -1053,7 +1058,7 @@ nextline:
               prev_byte_offset = byte_offset;
               prev_char_offset = char_offset;
               std::vector<std::string> wlst =
-                suggest_keeping_dots(pMS[d], chenc(token, io_enc, dic_enc[d]));
+                suggest_keeping_dots(pMS[d], to_dic_enc(token, dic_enc[d]));
               for (auto& j : wlst) {
                 j = chenc(j, dic_enc[d], io_enc);
               }
@@ -1097,7 +1102,7 @@ nextline:
               prev_byte_offset = byte_offset;
               prev_char_offset = char_offset;
               std::vector<std::string> wlst =
-                suggest_keeping_dots(pMS[d], chenc(token, io_enc, dic_enc[d]));
+                suggest_keeping_dots(pMS[d], to_dic_enc(token, dic_enc[d]));
               for (auto& j : wlst) {
                 j = chenc(j, dic_enc[d], ui_enc);
               }
@@ -1660,7 +1665,7 @@ int interactive_line(TextParser* parser,
       std::vector<std::string> wlst;
       dialogscreen(parser, token, filename, info, wlst);  // preview
       refresh();
-      std::string dicbuf = chenc(parser->get_word(token), io_enc, dic_enc[d]);
+      std::string dicbuf = to_dic_enc(parser->get_word(token), dic_enc[d]);
       wlst = suggest_keeping_dots(pMS[d], mystrrep(dicbuf, ENTITY_APOS, "'"));
       if (wlst.empty()) {
         dialogexit = dialog(parser, pMS[d], token, filename, wlst, info);
