@@ -1,5 +1,10 @@
 cmake_minimum_required(VERSION 3.15)
-project(hunspell VERSION 1.7.6 LANGUAGES CXX)
+project(hunspell
+  VERSION 1.7.6
+  DESCRIPTION "Spell checker and morphological analyzer library and command-line tool"
+  HOMEPAGE_URL "http://hunspell.github.io"
+  LANGUAGES CXX
+)
 
 include(GNUInstallDirs)
 include(CMakePackageConfigHelpers)
