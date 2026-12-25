@@ -204,6 +204,8 @@ int nodefaultprivdic = 0; // leave out the default personal dictionary
 int showpath = 0;   // show detected path of the dictionary
 int checkurl = 0;   // check URLs and mail addresses
 int checkapos = 0;  // force typographic apostrophe
+// typographic apostrophe in the I/O encoding, the ASCII one where that has none
+std::string io_apos = UTF8_APOS;
 int warn = 0;  // warn potential mistakes (dictionary words with WARN flags)
 const char* ui_enc = nullptr;  // locale character encoding (default for I/O)
 const char* io_enc = nullptr;  // I/O character encoding
@@ -405,6 +407,15 @@ TextParser* get_parser(int format, const char* extension, Hunspell* pMS) {
     wordchars = casechars + wchars;
   }
   io_enc = denc;
+#endif
+
+#ifdef HAVE_ICONV
+  bool unconvertible = false;
+  io_apos = chenc(UTF8_APOS, "UTF-8", io_enc, nullptr, &unconvertible);
+  if (unconvertible)
+    io_apos = "'";
+#else
+  io_apos = io_utf8 ? UTF8_APOS : "'";
 #endif
 
   if (io_utf8) {
@@ -648,7 +659,7 @@ char* scanline(const char* message) {
 bool check(Hunspell** pMS, int* d, const std::string& token, int* info, std::string* root) {
   std::string word(token);
   mystrrep(word, ENTITY_APOS, "'");
-  if (checkapos && word.find('\'') != std::string::npos)
+  if (checkapos && io_apos != "'" && word.find('\'') != std::string::npos)
     return false;
   int fit = -1;
   for (int i = 0; i < dmax; ++i) {
@@ -656,7 +667,7 @@ bool check(Hunspell** pMS, int* d, const std::string& token, int* info, std::str
     // 8-bit encoded dictionaries need ASCII apostrophes (eg. English
     // dictionaries)
     if (strcmp(dic_enc[*d], "UTF-8") != 0)
-      mystrrep(buf, UTF8_APOS, "'");
+      mystrrep(buf, io_apos, "'");
     // a word with a character that the encoding of the dictionary lacks
     // is not in the dictionary
     bool unconvertible = false;
@@ -1389,7 +1400,7 @@ int dialog(TextParser* parser,
         }
         if (checkapos) {
           std::string sbuf(wlst[c]);
-          mystrrep(sbuf, "'", UTF8_APOS);
+          mystrrep(sbuf, "'", io_apos);
           parser->change_token(sbuf.c_str());
         } else {
           parser->change_token(wlst[c].c_str());
@@ -1475,7 +1486,7 @@ int dialog(TextParser* parser,
             break;
           }
           if (checkapos) {
-            mystrrep(i, "'", UTF8_APOS);
+            mystrrep(i, "'", io_apos);
           }
           parser->change_token(i.c_str());
 
