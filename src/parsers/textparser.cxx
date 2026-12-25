@@ -93,6 +93,17 @@ int TextParser::is_wordchar(const char* w) {
   }
 }
 
+bool TextParser::is_apostrophe_wordchar() {
+  return is_wordchar(APOSTROPHE) || is_wordchar(typographic_apos.c_str());
+}
+
+// the ASCII apostrophe in WORDCHARS stands for the typographic one too
+bool TextParser::is_typographic_apostrophe_in_word(size_t pos) {
+  return !typographic_apos.empty() && is_wordchar(APOSTROPHE) &&
+         line[actual].compare(pos, typographic_apos.size(), typographic_apos) == 0 &&
+         is_wordchar(line[actual].c_str() + pos + typographic_apos.size());
+}
+
 const char* TextParser::get_latin1(const char* s) {
   if (s[0] == '&') {
     unsigned int i = 0;
@@ -111,6 +122,7 @@ void TextParser::init(const char* wordchars) {
   replacement_end = 0;
   state = 0;
   utf8 = 0;
+  typographic_apos.clear();
   checkurl = 0;
   wordchars_utf16 = nullptr;
   wclen = 0;
@@ -129,6 +141,7 @@ void TextParser::init(const w_char* wc_utf8, size_t len) {
   replacement_end = 0;
   state = 0;
   utf8 = 1;
+  typographic_apos = UTF8_APOS;
   checkurl = 0;
   wordchars_utf16 = wc_utf8;
   wclen = len;
@@ -196,19 +209,12 @@ bool TextParser::next_token(std::string &t) {
       case 1:  // wordchar
         if ((latin1 = get_latin1(line[actual].c_str() + head))) {
           head += strlen(latin1) - 1;
-        } else if ((is_wordchar(APOSTROPHE) ||
-                    (is_utf8() && is_wordchar(UTF8_APOS))) &&
+        } else if (is_apostrophe_wordchar() &&
                    !line[actual].empty() && line[actual][head] == '\'' &&
                    is_wordchar(line[actual].c_str() + head + 1)) {
           head++;
-        } else if (is_utf8() &&
-                   is_wordchar(APOSTROPHE) &&  // add Unicode apostrophe
-                                                      // to the WORDCHARS, if
-                                                      // needed
-                   strncmp(line[actual].c_str() + head, UTF8_APOS, strlen(UTF8_APOS)) ==
-                       0 &&
-                   is_wordchar(line[actual].c_str() + head + strlen(UTF8_APOS))) {
-          head += strlen(UTF8_APOS) - 1;
+        } else if (is_typographic_apostrophe_in_word(head)) {
+          head += typographic_apos.size() - 1;
         } else if (!is_wordchar(line[actual].c_str() + head)) {
           state = 0;
           if (alloc_token(token, &head, t))
@@ -307,6 +313,10 @@ int TextParser::get_url(size_t token_pos, size_t* hd, size_t limit) {
 
 void TextParser::set_url_checking(int check) {
   checkurl = check;
+}
+
+void TextParser::set_typographic_apostrophe(const std::string& apos) {
+  typographic_apos = apos;
 }
 
 bool TextParser::alloc_token(size_t tokn, size_t* hd, std::string& t, size_t limit) {

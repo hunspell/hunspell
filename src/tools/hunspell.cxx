@@ -503,6 +503,8 @@ TextParser* get_parser(int format, const char* extension, Hunspell* pMS) {
     }
   }
   p->set_url_checking(checkurl);
+  if (io_apos != "'")
+    p->set_typographic_apostrophe(io_apos);
   return p;
 }
 

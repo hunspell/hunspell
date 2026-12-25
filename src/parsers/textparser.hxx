@@ -67,6 +67,7 @@ class TextParser {
   size_t replacement_end; // position just after the last replaced text
   int state;   // state of automata
   int utf8;    // UTF-8 character encoding
+  std::string typographic_apos; // in the encoding of the text, empty if that has none
   int next_char(const std::string& line, size_t* pos);
   const w_char* wordchars_utf16;
   size_t wclen;
@@ -84,10 +85,12 @@ class TextParser {
   virtual int change_token(const char* word);
   void skip_replacement();
   void set_url_checking(int check);
+  void set_typographic_apostrophe(const std::string& apos);
 
   size_t get_tokenpos();
   int is_wordchar(const char* w);
-  inline int is_utf8() { return utf8; }
+  bool is_apostrophe_wordchar();
+  bool is_typographic_apostrophe_in_word(size_t pos);
   const char* get_latin1(const char* s);
   char* next_char();
   int tokenize_urls();

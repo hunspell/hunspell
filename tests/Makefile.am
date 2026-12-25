@@ -198,6 +198,7 @@ gh686.test \
 gh220.test \
 gh688.test \
 latexparser.test \
+typographic-apostrophe.test \
 u3stdin.test \
 ofz51432.test \
 ofz5627151457255424.test \
@@ -893,6 +894,7 @@ gh688_utf.dic \
 gh688_latin1.aff \
 gh688_latin1.dic \
 latexparser.test \
+typographic-apostrophe.test \
 latexparser.aff \
 latexparser.dic \
 latexparser.tex \

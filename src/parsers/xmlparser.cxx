@@ -67,7 +67,6 @@ static const char* (*__PATTERN3__)[2] = nullptr;
 #define __PATTERN_LEN3__ 0
 
 #define ENTITY_APOS "&apos;"
-#define UTF8_APOS "\xe2\x80\x99"
 #define APOSTROPHE "'"
 
 XMLParser::XMLParser(const char* wordchars)
@@ -149,20 +148,13 @@ bool XMLParser::next_token(const char* PATTERN[][2],
       case ST_WORD:  // wordchar
         if ((latin1 = get_latin1(line[actual].c_str() + head))) {
           head += strlen(latin1) - 1;
-        } else if ((is_wordchar(APOSTROPHE) ||
-                    (is_utf8() && is_wordchar(UTF8_APOS))) &&
+        } else if (is_apostrophe_wordchar() &&
                    strncmp(line[actual].c_str() + head, ENTITY_APOS,
                            strlen(ENTITY_APOS)) == 0 &&
                    is_wordchar(line[actual].c_str() + head + strlen(ENTITY_APOS))) {
           head += strlen(ENTITY_APOS) - 1;
-        } else if (is_utf8() &&
-                   is_wordchar(APOSTROPHE) &&  // add Unicode apostrophe
-                                                      // to the WORDCHARS, if
-                                                      // needed
-                   strncmp(line[actual].c_str() + head, UTF8_APOS, strlen(UTF8_APOS)) ==
-                       0 &&
-                   is_wordchar(line[actual].c_str() + head + strlen(UTF8_APOS))) {
-          head += strlen(UTF8_APOS) - 1;
+        } else if (is_typographic_apostrophe_in_word(head)) {
+          head += typographic_apos.size() - 1;
         } else if ((prevstate == ST_ATTRIB && line[actual][head] == quotmark) ||
                    !is_wordchar(line[actual].c_str() + head)) {
           // in-word patterns

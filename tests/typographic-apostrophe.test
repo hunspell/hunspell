@@ -1,0 +1,17 @@
+#!/bin/sh
+# A word with a typographic apostrophe is checked as one word when the ASCII one is a word
+# character, also in an input encoding other than UTF-8.
+DIR="$(dirname "$0")"
+HUNSPELL="${HUNSPELL:-$DIR/../src/tools/hunspell}"
+LIBTOOL="${LIBTOOL:-$DIR/../libtool}"
+CR=$(printf "\r")
+for format in "" -H -t; do
+    out=$(printf 'can\222t qqdoesn\222t\n' |
+        $LIBTOOL --mode=execute "$HUNSPELL" -d "$DIR/base" -i CP1252 $format -l 2>&1 | tr -d "$CR")
+    if [ "$out" != "$(printf 'qqdoesn\222t')" ]; then
+        echo "FAIL: typographic-apostrophe $format, got: $out"
+        exit 1
+    fi
+done
+echo "PASS: typographic-apostrophe"
+exit 0
