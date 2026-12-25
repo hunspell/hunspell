@@ -563,7 +563,8 @@ bool exist(const char* filename) {
   return false;
 }
 
-int save_privdic(const std::string& filename, const std::string& filename2, std::vector<std::string>& w) {
+int save_privdic(const std::string& filename, const std::string& filename2, std::vector<std::string>& w,
+                 const char* enc) {
   FILE* dic = fopen(filename.c_str(), "r");
   if (dic) {
     fclose(dic);
@@ -574,7 +575,7 @@ int save_privdic(const std::string& filename, const std::string& filename2, std:
   if (!dic)
     return 0;
   for (auto& i : w) {
-    i = chenc(i, io_enc, ui_enc);
+    i = chenc(i, enc, ui_enc);
     fprintf(dic, "%s\n", i.c_str());
   }
   fclose(dic);
@@ -590,10 +591,11 @@ const char* basename(const char* s, char c) {
   return p;
 }
 
-// Append w to the personal dictionary, the -p one or else the default one of dicname, and clear
-// w. Returns -1 when there is no home folder, 0 when the file cannot be written, 1 on success.
+// Append w, in the encoding enc, to the personal dictionary, the -p one or else the default one of
+// dicname, and clear w. Returns -1 when there is no home folder, 0 when the file cannot be written,
+// 1 on success.
 // Without -p and with --no-default-personal the words are kept for this session only.
-int save_dicwords(std::vector<std::string>& w) {
+int save_dicwords(std::vector<std::string>& w, const char* enc) {
   if (!privdicname && nodefaultprivdic) {
     w.clear();
     return 1;
@@ -614,7 +616,7 @@ int save_dicwords(std::vector<std::string>& w) {
     offset = sbuf.size();
     sbuf.append(privdicname);
   }
-  if (!save_privdic(sbuf.substr(offset), sbuf, w))
+  if (!save_privdic(sbuf.substr(offset), sbuf, w, enc))
     return 0;
   w.clear();
   return 1;
@@ -872,7 +874,7 @@ nextline:
           break;
         }
         case '#': {
-          if (save_dicwords(dicwords) < 0)
+          if (save_dicwords(dicwords, io_enc) < 0)
             continue;
           break;
         }
@@ -1479,9 +1481,9 @@ int dialog(TextParser* parser,
           std::string word = i_match
                       ? token
                       : lower_first_char(token, io_enc, pMS->get_langnum());
-          dicwords.push_back(std::move(word));
+          dicwords.push_back(chenc(word, io_enc, ui_enc));
           // save
-          int saved = save_dicwords(dicwords);
+          int saved = save_dicwords(dicwords, ui_enc);
           if (saved < 0)
             break;
           if (saved == 0) {
@@ -1511,7 +1513,7 @@ int dialog(TextParser* parser,
 
 #ifdef HAVE_READLINE
           endwin();
-          rltext = w;
+          rltext = chenc(w, io_enc, ui_enc);
           if (!rltext.empty())
             rl_startup_hook = set_rltext;
 #endif
@@ -1576,7 +1578,7 @@ int dialog(TextParser* parser,
               dicwords.push_back(std::move(w3));
             }
             // save
-            int saved = save_dicwords(dicwords);
+            int saved = save_dicwords(dicwords, ui_enc);
             if (saved < 0)
               continue;
             if (saved == 0) {
