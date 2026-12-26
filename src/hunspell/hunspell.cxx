@@ -1111,8 +1111,7 @@ int HunspellImpl::get_freq(const std::string& sug) {
   }
   const char* data = he ? HENTRY_DATA(he) : nullptr;
   const char* freq = data ? strstr(data, MORPH_FREQ) : nullptr;
-  // a larger class has no more effect, because the list is shorter
-  return freq ? (int)std::max(0L, std::min(strtol(freq + MORPH_TAG_LEN, nullptr, 10), 100L)) : 0;
+  return freq ? (int)std::max(0L, std::min(strtol(freq + MORPH_TAG_LEN, nullptr, 10), 9L)) : 0;
 }
 
 // is it the word in another case, or a ph: or REP replacement of the whole word?
@@ -1138,7 +1137,7 @@ bool HunspellImpl::is_sure_sug(const std::string& word, const std::string& sug) 
   return false;
 }
 
-// move each suggestion forward by its frequency class
+// move common words forward, by one place for each two frequency classes
 void HunspellImpl::sort_by_freq(std::vector<std::string>& slst, const std::string& word) {
   if (slst.size() < 2 || !pAMgr || complexprefixes ||
       std::none_of(m_HMgrs.begin(), m_HMgrs.end(), [](const std::unique_ptr<HashMgr>& h) { return h->get_has_freq(); }))
@@ -1150,7 +1149,7 @@ void HunspellImpl::sort_by_freq(std::vector<std::string>& slst, const std::strin
   std::vector<Ranked> ranked;
   for (size_t i = first; i < slst.size(); ++i) {
     int freq = get_freq(slst[i]);
-    ranked.push_back({(int)i - freq, freq, slst[i]});
+    ranked.push_back({(int)i - (freq + 1) / 2, freq, slst[i]});
   }
   std::stable_sort(ranked.begin(), ranked.end(), [](const Ranked& a, const Ranked& b) {
     return a.place != b.place ? a.place < b.place : a.freq > b.freq;
