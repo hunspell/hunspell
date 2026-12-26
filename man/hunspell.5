@@ -861,6 +861,32 @@ results
 .RE
 .PP
 
+.IP "fr:"
+How common the word is, a whole number from 0 (the default, rare or unknown)
+to 9 (very common). A common word can come before a rare one in the
+suggestion list. The value applies to all affixed forms that are not
+dictionary words themselves. Homonyms need the same value.
+
+For example, with
+
+.PP
+.RS
+.nf
+colic
+college fr:5
+.fi
+.RE
+.PP
+
+"college" can come before "colic" when both are suggestions.
+A logarithmic scale is recommended, for example, the decimal logarithm of
+the number of occurrences in a large corpus.
+
+Compound words, words split with a space and n-gram suggestions do not move.
+At the start of the list, a change of case and a ph: or REP replacement of
+the whole word keep their place.
+The field has no effect with COMPLEXPREFIXES.
+
 .IP "st:"
 Stem. Optional: the default stem is the dictionary item in morphological
 analysis. The stem field is useful for virtual stems (dictionary words

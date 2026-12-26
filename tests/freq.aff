@@ -1,0 +1,10 @@
+# An fr: field (0-9) says how common a word is, and a common word moves forward
+# in the suggestion list. An affixed form has the value of its dictionary word.
+# A ph: replacement (Dukra), a change of case (NATO) and a split (alus egis) do
+# not move.
+SET UTF-8
+TRY aegiklostn
+MAXNGRAMSUGS 0
+
+SFX A Y 1
+SFX A a os a

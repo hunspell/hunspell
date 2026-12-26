@@ -108,6 +108,7 @@ class HashMgr {
   // of the dic file. It contains phonetic and other common misspellings
   // (letters, letter groups and words) for better suggestions
   std::vector<replentry> reptable;
+  bool has_freq = false;  // is there an fr: field in the dictionary?
 
  public:
   HashMgr(const char* tpath, const char* apath, const char* key = nullptr);
@@ -130,6 +131,7 @@ class HashMgr {
   int is_aliasm() const;
   char* get_aliasm(int index) const;
   const std::vector<replentry>& get_reptable() const;
+  bool get_has_freq() const { return has_freq; }
 
  private:
   size_t get_clen_and_captype(const std::string& word, int* captype);

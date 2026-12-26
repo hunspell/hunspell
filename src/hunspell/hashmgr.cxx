@@ -257,6 +257,8 @@ int HashMgr::add_word(const std::string& in_word,
     } else {
       strcpy(hpw + word->size() + 1, desc->c_str());
     }
+    if (HENTRY_FIND(hp, MORPH_FREQ))
+      has_freq = true;
     if (HENTRY_FIND(hp, MORPH_PHON)) {
       hp->var |= H_OPT_PHON;
       // store ph: fields (pronounciation, misspellings, old orthography etc.)
