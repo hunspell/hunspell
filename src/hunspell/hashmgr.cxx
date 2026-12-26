@@ -95,7 +95,8 @@ HashMgr::HashMgr(const char* tpath, const char* apath, const char* key)
     , utf8(0)
     , forbiddenword(FORBIDDENWORD)  // forbidden word signing flag
     , langnum(0)
-    , csconv(nullptr) {
+    , csconv(nullptr)
+    , has_freq(false) {
   load_config(apath, key);
   if (!csconv)
     csconv = get_current_cs(SPELL_ENCODING);

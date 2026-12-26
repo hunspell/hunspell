@@ -108,7 +108,7 @@ class HashMgr {
   // of the dic file. It contains phonetic and other common misspellings
   // (letters, letter groups and words) for better suggestions
   std::vector<replentry> reptable;
-  bool has_freq = false;  // is there an fr: field in the dictionary?
+  bool has_freq;  // is there an fr: field in the dictionary?
   // the entries of tableptr in bucket order, empty until they are needed
   mutable std::vector<struct hentry*> hentries;
 
