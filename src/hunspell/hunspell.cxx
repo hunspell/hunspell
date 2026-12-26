@@ -171,6 +171,10 @@ private:
                                             bool dashed_part,
                                             bool& capitalized, size_t& abbreviated, int& captype,
                                             std::chrono::steady_clock::time_point suggest_start);
+  const struct hentry* sug_entry(const std::string& sug);
+  int get_freq(const std::string& sug);
+  bool is_sure_sug(const std::string& word, const std::string& sug);
+  void sort_by_freq(std::vector<std::string>& slst, const std::string& word);
   bool word_too_long(const std::string& word) const;
   void cleanword(std::string& dest, const std::string&, int* pcaptype, int* pabbrev);
   size_t cleanword2(std::string& dest,
@@ -1072,6 +1076,89 @@ struct hentry* HunspellImpl::checkword(const std::string& w, int* info, std::str
   return he;
 }
 
+// dictionary entry of a suggestion, without the slow check of compound words
+const struct hentry* HunspellImpl::sug_entry(const std::string& sug) {
+  std::string word;
+  clean_ignore(word, sug);
+  for (const auto& mgr : m_HMgrs) {
+    const struct hentry* he = mgr->lookup(word.c_str(), word.size());
+    while (he && he->astr && (TESTAFF(he->astr, pAMgr->get_needaffix(), he->alen) ||
+                              TESTAFF(he->astr, pAMgr->get_onlyincompound(), he->alen) ||
+                              TESTAFF(he->astr, pAMgr->get_forbiddenword(), he->alen)))
+      he = he->next_homonym;
+    if (he)
+      return he;
+  }
+  AffixScratch scratch;
+  return pAMgr->affix_check(word, 0, word.size(), scratch);
+}
+
+// frequency class (fr:) of the dictionary word of a suggestion, 0 without fr:
+int HunspellImpl::get_freq(const std::string& sug) {
+  const struct hentry* he = sug_entry(sug);
+  if (!he) {
+    // suggestions for an ALLCAP word are already in upper case
+    std::string s(sug);
+    std::vector<w_char> w;
+    if (utf8)
+      u8_u16(w, s);
+    mkallsmall2(s, w);
+    he = sug_entry(s);
+    if (!he) {
+      mkinitcap2(s, w);
+      he = sug_entry(s);
+    }
+  }
+  const char* data = he ? HENTRY_DATA(he) : nullptr;
+  const char* freq = data ? strstr(data, MORPH_FREQ) : nullptr;
+  // a larger class has no more effect, because the list is shorter
+  return freq ? (int)std::max(0L, std::min(strtol(freq + MORPH_TAG_LEN, nullptr, 10), 100L)) : 0;
+}
+
+// is it the word in another case, or a ph: or REP replacement of the whole word?
+bool HunspellImpl::is_sure_sug(const std::string& word, const std::string& sug) {
+  auto lower = [this](std::string s) {
+    std::vector<w_char> w;
+    if (utf8)
+      u8_u16(w, s);
+    mkallsmall2(s, w);
+    return s;
+  };
+  const std::string lword = lower(word), lsug = lower(sug);
+  if (lword == lsug)
+    return true;
+  for (const auto& rep : pAMgr->get_reptable()) {
+    if (rep.pattern != word && rep.pattern != lword)
+      continue;
+    for (const auto& out : rep.outstrings) {
+      if (!out.empty() && lower(out) == lsug)
+        return true;
+    }
+  }
+  return false;
+}
+
+// move each suggestion forward by its frequency class
+void HunspellImpl::sort_by_freq(std::vector<std::string>& slst, const std::string& word) {
+  if (slst.size() < 2 || !pAMgr || complexprefixes ||
+      std::none_of(m_HMgrs.begin(), m_HMgrs.end(), [](const std::unique_ptr<HashMgr>& h) { return h->get_has_freq(); }))
+    return;
+  size_t first = 0;
+  while (first < slst.size() && is_sure_sug(word, slst[first]))
+    ++first;
+  struct Ranked { int place; int freq; std::string sug; };
+  std::vector<Ranked> ranked;
+  for (size_t i = first; i < slst.size(); ++i) {
+    int freq = get_freq(slst[i]);
+    ranked.push_back({(int)i - freq, freq, slst[i]});
+  }
+  std::stable_sort(ranked.begin(), ranked.end(), [](const Ranked& a, const Ranked& b) {
+    return a.place != b.place ? a.place < b.place : a.freq > b.freq;
+  });
+  for (auto& r : ranked)
+    slst[first++] = std::move(r.sug);
+}
+
 std::vector<std::string> HunspellImpl::suggest(const std::string& word, bool dashed_part, std::chrono::steady_clock::time_point suggest_start) {
   if (std::chrono::steady_clock::now() - suggest_start > TIMELIMIT_GLOBAL_MS)
     return { };
@@ -1416,6 +1503,7 @@ std::vector<std::string> HunspellImpl::suggest_internal(const std::string& word,
   }
 
   pSMgr->mapsuggest(slst, suggest_start);
+  sort_by_freq(slst, scw);
 
   // LANG_hu section: replace '-' with ' ' in Hungarian
   if (langnum == LANG_hu) {
