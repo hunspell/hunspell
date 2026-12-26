@@ -861,6 +861,33 @@ results
 .RE
 .PP
 
+.IP "fr:"
+Frequency class of the word, a whole number from 0 (the default) to 100.
+A suggestion moves forward in the suggestion list by at most this number
+of places, so a common word can pass a rare one. The class applies to all
+affixed forms that are not dictionary words themselves. Homonyms need the
+same class.
+
+For example, with
+
+.PP
+.RS
+.nf
+colic
+college fr:3
+.fi
+.RE
+.PP
+
+"college" passes "colic" when both are suggestions and "colic" is
+up to three places before it. A small logarithmic scale is recommended, for
+example, half of the decimal logarithm of the number of occurrences in a corpus.
+
+Compound words, words split with a space and n-gram suggestions do not move.
+At the start of the list, a change of case and a ph: or REP replacement of
+the whole word keep their place.
+The field has no effect with COMPLEXPREFIXES.
+
 .IP "st:"
 Stem. Optional: the default stem is the dictionary item in morphological
 analysis. The stem field is useful for virtual stems (dictionary words

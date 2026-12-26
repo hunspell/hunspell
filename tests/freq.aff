@@ -1,0 +1,9 @@
+# An fr: field moves a suggestion forward by at most its value. An affixed form
+# has the value of its dictionary word. A ph: replacement (Dukra), a change of
+# case (NATO) and a split (alus egis) do not move.
+SET UTF-8
+TRY aegiklostn
+MAXNGRAMSUGS 0
+
+SFX A Y 1
+SFX A a os a
