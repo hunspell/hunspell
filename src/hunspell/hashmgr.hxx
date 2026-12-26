@@ -109,6 +109,9 @@ class HashMgr {
   // (letters, letter groups and words) for better suggestions
   std::vector<replentry> reptable;
   bool has_freq = false;  // is there an fr: field in the dictionary?
+  // Flat copy of entries in walk_hashtable() order; stale after add_word
+  mutable std::vector<struct hentry*> hentries;
+  mutable bool hentries_cache_valid;
 
  public:
   HashMgr(const char* tpath, const char* apath, const char* key = nullptr);
@@ -117,6 +120,8 @@ class HashMgr {
   struct hentry* lookup(const char* word, size_t len) const;
   size_t hash(const char* word, size_t len) const;
   struct hentry* walk_hashtable(int& col, struct hentry* hp) const;
+  // Cached hash table entries in walk_hashtable() order
+  const std::vector<struct hentry*>& get_hashtable_entries() const;
 
   int add(const std::string& word);
   int add_with_flags(const std::string& word, const std::string& flags, const std::string& desc = "");

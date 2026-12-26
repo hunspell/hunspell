@@ -1,0 +1,3 @@
+#!/bin/sh
+SRCDIR="$(cd "$(dirname "$0")" && pwd)"
+./ngsuggest_add "$SRCDIR"/ngsuggest_add
