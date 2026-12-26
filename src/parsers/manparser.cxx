@@ -83,7 +83,9 @@ bool ManParser::next_token(std::string& t) {
         }
         break;
       case 3:  // wordchar
-        if (!is_wordchar(line[actual].c_str() + head)) {
+        if (is_typographic_apostrophe_in_word(head)) {
+          head += typographic_apos.size() - 1;
+        } else if (!is_wordchar(line[actual].c_str() + head)) {
           state = 2;
           if (alloc_token(token, &head, t))
             return true;

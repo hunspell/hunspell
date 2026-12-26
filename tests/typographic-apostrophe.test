@@ -6,7 +6,7 @@ HUNSPELL="${HUNSPELL:-$DIR/../src/tools/hunspell}"
 LIBTOOL="${LIBTOOL:-$DIR/../libtool}"
 export LC_ALL=C
 CR=$(printf "\r")
-for format in "" -H -t; do
+for format in "" -H -t -n; do
     out=$(printf 'can\222t qqdoesn\222t\n' |
         $LIBTOOL --mode=execute "$HUNSPELL" -d "$DIR/base" -i CP1252 $format -l 2>&1 | tr -d "$CR")
     if [ "$out" != "$(printf 'qqdoesn\222t')" ]; then
