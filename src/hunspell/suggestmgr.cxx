@@ -1270,7 +1270,6 @@ void SuggestMgr::ngsuggest(std::vector<std::string>& wlst,
   if (n > max_word_len * 4)
       return;
 
-  struct hentry* hp = nullptr;
   phonetable* ph = (pAMgr) ? pAMgr->get_phonetable() : nullptr;
   std::string target;
   std::string candidate;
@@ -1303,9 +1302,7 @@ void SuggestMgr::ngsuggest(std::vector<std::string>& wlst,
   std::vector<w_char> w_f;
 
   for (const auto& i : rHMgr) {
-    const std::vector<struct hentry*>& hentries = i->get_hashtable_entries();
-    for (size_t hash_idx = 0; hash_idx < hentries.size(); ++hash_idx) {
-      hp = hentries[hash_idx];
+    for (struct hentry* hp : i->get_hashtable_entries()) {
       // skip exceptions
       if (
            // skip it, if the word length different by 5 or

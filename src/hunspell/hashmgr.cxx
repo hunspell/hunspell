@@ -95,8 +95,7 @@ HashMgr::HashMgr(const char* tpath, const char* apath, const char* key)
     , utf8(0)
     , forbiddenword(FORBIDDENWORD)  // forbidden word signing flag
     , langnum(0)
-    , csconv(nullptr)
-    , hentries_cache_valid(false) {
+    , csconv(nullptr) {
   load_config(apath, key);
   if (!csconv)
     csconv = get_current_cs(SPELL_ENCODING);
@@ -129,7 +128,6 @@ void HashMgr::free_table() {
   }
   tableptr.clear();
   hentries.clear();
-  hentries_cache_valid = false;
 }
 
 HashMgr::~HashMgr() {
@@ -186,7 +184,7 @@ int HashMgr::add_word(const std::string& in_word,
                       int captype,
                       bool own_aff) {
 
-  hentries_cache_valid = false;
+  hentries.clear();
 
   if (al > std::numeric_limits<short>::max()) {
     HUNSPELL_WARNING(stderr, "error: affix len %zu is over max limit\n", al);
@@ -660,31 +658,15 @@ int HashMgr::add_with_affix(const std::string& word, const std::string& example)
   return 1;
 }
 
-// walk the hash table entry by entry - null at end
-// initialize: col=-1; hp = NULL; hp = walk_hashtable(&col, hp);
-struct hentry* HashMgr::walk_hashtable(int& col, struct hentry* hp) const {
-  if (hp && hp->next != nullptr)
-    return hp->next;
-  for (col++; col < (int)tableptr.size(); ++col) {
-    if (tableptr[col])
-      return tableptr[col];
-  }
-  // null at end and reset to start
-  col = -1;
-  return nullptr;
-}
-
 const std::vector<struct hentry*>& HashMgr::get_hashtable_entries() const {
-  if (!hentries_cache_valid) {
-    hentries.clear();
-    // Use buckets size; en_US: 50573 >= 49971 entries, +1.2%
+  if (hentries.empty()) {
+    // there are about as many buckets as entries
     hentries.reserve(tableptr.size());
-    for (size_t col = 0; col < tableptr.size(); ++col) {
-      for (hentry* e = tableptr[col]; e != nullptr; e = e->next) {
+    for (struct hentry* bucket : tableptr) {
+      for (struct hentry* e = bucket; e != nullptr; e = e->next) {
         hentries.push_back(e);
       }
     }
-    hentries_cache_valid = true;
   }
   return hentries;
 }
