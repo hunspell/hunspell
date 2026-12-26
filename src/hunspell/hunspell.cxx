@@ -173,7 +173,7 @@ private:
                                             std::chrono::steady_clock::time_point suggest_start);
   const struct hentry* sug_entry(const std::string& sug);
   int get_freq(const std::string& sug);
-  bool is_sure_sug(const std::string& word, const std::string& sug);
+  bool is_sure_sug(const std::string& word, const std::string& lword, const std::string& sug);
   void sort_by_freq(std::vector<std::string>& slst, const std::string& word);
   bool word_too_long(const std::string& word) const;
   void cleanword(std::string& dest, const std::string&, int* pcaptype, int* pabbrev);
@@ -187,6 +187,7 @@ private:
   size_t mkinitcap2(std::string& u8, std::vector<w_char>& u16);
   size_t mkinitsmall2(std::string& u8, std::vector<w_char>& u16);
   void mkallcap(std::string& u8);
+  void mkallsmall(std::string& u8);
   size_t mkallsmall2(std::string& u8, std::vector<w_char>& u16);
   struct hentry* checkword(const std::string& source, int* info, std::string* root,
                            std::chrono::steady_clock::time_point suggest_start = std::chrono::steady_clock::time_point::max());
@@ -414,6 +415,13 @@ void HunspellImpl::mkallcap(std::string& u8) {
   } else {
     ::mkallcap(u8, csconv);
   }
+}
+
+void HunspellImpl::mkallsmall(std::string& u8) {
+  std::vector<w_char> u16;
+  if (utf8)
+    u8_u16(u16, u8);
+  mkallsmall2(u8, u16);
 }
 
 size_t HunspellImpl::mkallsmall2(std::string& u8, std::vector<w_char>& u16) {
@@ -1115,22 +1123,19 @@ int HunspellImpl::get_freq(const std::string& sug) {
 }
 
 // is it the word in another case, or a ph: or REP replacement of the whole word?
-bool HunspellImpl::is_sure_sug(const std::string& word, const std::string& sug) {
-  auto lower = [this](std::string s) {
-    std::vector<w_char> w;
-    if (utf8)
-      u8_u16(w, s);
-    mkallsmall2(s, w);
-    return s;
-  };
-  const std::string lword = lower(word), lsug = lower(sug);
+bool HunspellImpl::is_sure_sug(const std::string& word, const std::string& lword, const std::string& sug) {
+  std::string lsug(sug);
+  mkallsmall(lsug);
   if (lword == lsug)
     return true;
   for (const auto& rep : pAMgr->get_reptable()) {
     if (rep.pattern != word && rep.pattern != lword)
       continue;
-    for (const auto& out : rep.outstrings) {
-      if (!out.empty() && lower(out) == lsug)
+    for (std::string out : rep.outstrings) {
+      if (out.empty())
+        continue;
+      mkallsmall(out);
+      if (out == lsug)
         return true;
     }
   }
@@ -1142,8 +1147,10 @@ void HunspellImpl::sort_by_freq(std::vector<std::string>& slst, const std::strin
   if (slst.size() < 2 || !pAMgr || complexprefixes ||
       std::none_of(m_HMgrs.begin(), m_HMgrs.end(), [](const std::unique_ptr<HashMgr>& h) { return h->get_has_freq(); }))
     return;
+  std::string lword(word);
+  mkallsmall(lword);
   size_t first = 0;
-  while (first < slst.size() && is_sure_sug(word, slst[first]))
+  while (first < slst.size() && is_sure_sug(word, lword, slst[first]))
     ++first;
   struct Ranked { int place; int freq; std::string sug; };
   std::vector<Ranked> ranked;
