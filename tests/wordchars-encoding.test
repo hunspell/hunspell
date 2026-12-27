@@ -1,0 +1,18 @@
+#!/bin/sh
+# In a file of an 8-bit encoding, the word characters of a UTF-8 dictionary after "‰" count too,
+# whether the encoding has that character (CP1252) or not (ISO8859-1).
+DIR="$(dirname "$0")"
+HUNSPELL="${HUNSPELL:-$DIR/../src/tools/hunspell}"
+LIBTOOL="${LIBTOOL:-$DIR/../libtool}"
+export LC_ALL=C
+CR=$(printf "\r")
+for encoding in CP1252 ISO8859-1; do
+    out=$(echo "qq.qq" |
+        $LIBTOOL --mode=execute "$HUNSPELL" -d "$DIR/compoundrule5" -i $encoding -l 2>&1 | tr -d "$CR")
+    if [ "$out" != "qq.qq" ]; then
+        echo "FAIL: wordchars-encoding $encoding, got: $out"
+        exit 1
+    fi
+done
+echo "PASS: wordchars-encoding"
+exit 0

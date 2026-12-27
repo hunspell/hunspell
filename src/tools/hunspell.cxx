@@ -308,35 +308,35 @@ TextParser* get_parser(int format, const char* extension, Hunspell* pMS) {
       io_utf8 = 1;
   }
 
-  if (io_utf8) {
-    const std::vector<w_char>& vec_wordchars_utf16 = pMS->get_wordchars_utf16();
-    const std::string& vec_wordchars = pMS->get_wordchars_cpp();
-    wordchars_utf16_len = vec_wordchars_utf16.size();
-    wordchars_utf16 = wordchars_utf16_len ? vec_wordchars_utf16.data() : nullptr;
-    if ((strcmp(denc, "UTF-8") != 0) && !vec_wordchars.empty()) {
-      const char* wchars = vec_wordchars.c_str();
-      size_t c1 = vec_wordchars.size();
-      // keep one byte of text_conv for the terminator
-      size_t c2 = sizeof(text_conv) - 1;
-      char* dest = text_conv;
-      iconv_t conv = iconv_open("UTF-8", fix_encoding_name(denc));
-      if (conv == (iconv_t)-1) {
-        fprintf(stderr, gettext("error - iconv_open: %s -> UTF-8\n"), denc);
-        wordchars_utf16 = nullptr;
-        wordchars_utf16_len = 0;
-      } else {
-        iconv(conv, (ICONV_CONST char**)&wchars, &c1, &dest, &c2);
-        iconv_close(conv);
-        *dest = '\0';
-        u8_u16(new_wordchars_utf16, text_conv);
-        std::sort(new_wordchars_utf16.begin(), new_wordchars_utf16.end());
-        wordchars_utf16 = new_wordchars_utf16.data();
-        wordchars_utf16_len = new_wordchars_utf16.size();
-      }
+  const std::vector<w_char>& vec_wordchars_utf16 = pMS->get_wordchars_utf16();
+  const std::string& vec_wordchars = pMS->get_wordchars_cpp();
+  wordchars_utf16_len = vec_wordchars_utf16.size();
+  wordchars_utf16 = wordchars_utf16_len ? vec_wordchars_utf16.data() : nullptr;
+  if ((strcmp(denc, "UTF-8") != 0) && !vec_wordchars.empty()) {
+    const char* wchars = vec_wordchars.c_str();
+    size_t c1 = vec_wordchars.size();
+    // keep one byte of text_conv for the terminator
+    size_t c2 = sizeof(text_conv) - 1;
+    char* dest = text_conv;
+    iconv_t conv = iconv_open("UTF-8", fix_encoding_name(denc));
+    if (conv == (iconv_t)-1) {
+      fprintf(stderr, gettext("error - iconv_open: %s -> UTF-8\n"), denc);
+      wordchars_utf16 = nullptr;
+      wordchars_utf16_len = 0;
+    } else {
+      iconv(conv, (ICONV_CONST char**)&wchars, &c1, &dest, &c2);
+      iconv_close(conv);
+      *dest = '\0';
+      u8_u16(new_wordchars_utf16, text_conv);
+      std::sort(new_wordchars_utf16.begin(), new_wordchars_utf16.end());
+      wordchars_utf16 = new_wordchars_utf16.data();
+      wordchars_utf16_len = new_wordchars_utf16.size();
     }
-  } else {
+  }
+
+  if (!io_utf8) {
     // 8-bit input encoding
-    // detect letters by unicodeisalpha() for tokenization
+    // detect letters by unicodeisalpha() and WORDCHARS for tokenization
     char letters[MAXLNLEN];
     char* pletters = letters;
     char ch[2];
@@ -360,7 +360,8 @@ TextParser* get_parser(int format, const char* extension, Hunspell* pMS) {
           u8_u16(w, std::string(u8, dest));
           // h and l are single bytes, so the combined code fits in 16 bits.
           unsigned short idx = w.empty() ? 0 : static_cast<unsigned short>((w[0].h << 8) + w[0].l);
-          if (unicodeisalpha(idx)) {
+          if (unicodeisalpha(idx) ||
+              std::binary_search(wordchars_utf16, wordchars_utf16 + wordchars_utf16_len, idx)) {
             *pletters = (char)i;
             pletters++;
           }
@@ -369,29 +370,6 @@ TextParser* get_parser(int format, const char* extension, Hunspell* pMS) {
       iconv_close(conv);
     }
     *pletters = '\0';
-
-    // UTF-8 wordchars -> 8 bit wordchars
-    const std::string& vec_wordchars = pMS->get_wordchars_cpp();
-    size_t len = vec_wordchars.size();
-    if (len) {
-      if ((strcmp(denc, "UTF-8") == 0)) {
-        len = pMS->get_wordchars_utf16().size();
-      }
-      char* dest = letters + strlen(letters);  // append wordchars
-      size_t c1 = len + 1;
-      // the room left in letters, keeping one byte for the terminator
-      size_t c2 = sizeof(letters) - (dest - letters) - 1;
-      conv = iconv_open(fix_encoding_name(io_enc), fix_encoding_name(denc));
-      if (conv == (iconv_t)-1) {
-        fprintf(stderr, gettext("error - iconv_open: %s -> %s\n"), denc,
-                io_enc);
-      } else {
-        const char* wchars = vec_wordchars.c_str();
-        iconv(conv, (ICONV_CONST char**)&wchars, &c1, &dest, &c2);
-        iconv_close(conv);
-        *dest = '\0';
-      }
-    }
     if (*letters)
       wordchars.assign(letters);
   }
