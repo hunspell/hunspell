@@ -1,0 +1,15 @@
+# Greek is written without accents in all capitals (gh#1100)
+SET UTF-8
+TRY αοιεητσνυρκπωλμγδχθφβξζψς
+KEEPCASE K
+FORBIDDENWORD F
+
+MAP 5
+MAP αά
+MAP εέ
+MAP ηήύϋυιίϊΐ
+MAP ωώοό
+MAP σς
+
+SFX A Y 1
+SFX A ό ού ό
