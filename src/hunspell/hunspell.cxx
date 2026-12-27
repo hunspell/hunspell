@@ -196,6 +196,12 @@ private:
   spellsharps(std::string& base, size_t start_pos, int, int, int* info, std::string* root,
               std::chrono::steady_clock::time_point suggest_start = std::chrono::steady_clock::time_point::max());
   int is_keepcase(const hentry* rv);
+  bool greek_chars(const std::string& word, std::vector<w_char>& chars) const;
+  std::string from_greek_chars(const std::vector<w_char>& chars) const;
+  void greek_final_sigma(std::string& u8, std::vector<w_char>& u16) const;
+  void greek_mkallcap(std::string& word, std::chrono::steady_clock::time_point suggest_start);
+  hentry* spell_greek_caps(const std::string& word, int* info, std::string* root,
+                           std::chrono::steady_clock::time_point suggest_start);
   void insert_sug(std::vector<std::string>& slst, const std::string& word);
   void cat_result(std::string& result, const std::string& st);
   std::vector<std::string> spellml(const std::string& word);
@@ -406,6 +412,189 @@ void HunspellImpl::cleanword(std::string& dest,
   }
 }
 
+// Greek is written without accents in all capitals: άνθρωπος -> ΑΝΘΡΩΠΟΣ
+
+static w_char to_w_char(unsigned short c) {
+  w_char w;
+  w.l = (unsigned char)(c & 0xff);
+  w.h = (unsigned char)(c >> 8);
+  return w;
+}
+
+struct greek_accent {
+  unsigned short plain;
+  unsigned short accented;
+};
+
+static const greek_accent greek_small[] = {
+    {0x03B1, 0x03AC}, {0x03B5, 0x03AD}, {0x03B7, 0x03AE},   // α ε η
+    {0x03B9, 0x03AF}, {0x03BF, 0x03CC}, {0x03C5, 0x03CD},   // ι ο υ
+    {0x03C9, 0x03CE}, {0x03CA, 0x0390}, {0x03CB, 0x03B0}};  // ω ϊ ϋ
+
+static const greek_accent greek_capital[] = {
+    {0x0391, 0x0386}, {0x0395, 0x0388}, {0x0397, 0x0389},   // Α Ε Η
+    {0x0399, 0x038A}, {0x039F, 0x038C}, {0x03A5, 0x038E},   // Ι Ο Υ
+    {0x03A9, 0x038F}, {0x03AA, 0x0390}, {0x03AB, 0x03B0}};  // Ω, ΐ and ΰ have no capital
+
+static bool is_greek_letter(unsigned short c) {
+  return c == 0x0386 || (c >= 0x0388 && c <= 0x03CF);
+}
+
+static unsigned short greek_add_accent(unsigned short c) {
+  for (const auto& i : greek_small)
+    if (i.plain == c)
+      return i.accented;
+  return 0;
+}
+
+static bool is_greek_accented(unsigned short c) {
+  for (const auto& i : greek_small)
+    if (i.accented == c)
+      return true;
+  return false;
+}
+
+static void greek_strip_accents(std::vector<w_char>& u) {
+  for (size_t i = 0; i < u.size(); ++i) {
+    const unsigned short c = u[i];
+    for (const auto& j : greek_capital) {
+      if (j.accented != c)
+        continue;
+      const bool first = i == 0 || !is_greek_letter(u[i - 1]);
+      const bool last = i + 1 == u.size() || !is_greek_letter(u[i + 1]);
+      // the word ή (or) keeps its accent
+      if (c == 0x0389 && first && last)
+        break;
+      u[i] = to_w_char(j.plain);
+      // the accent showed that the vowels are separate: άυλος -> ΑΫΛΟΣ
+      if (!last && (c == 0x0386 || c == 0x0388 || c == 0x038C)) {
+        if (u[i + 1] == to_w_char(0x0399))
+          u[i + 1] = to_w_char(0x03AA);
+        else if (u[i + 1] == to_w_char(0x03A5))
+          u[i + 1] = to_w_char(0x03AB);
+      }
+      break;
+    }
+  }
+}
+
+// characters of a word that has Greek letters, false for any other word
+bool HunspellImpl::greek_chars(const std::string& word, std::vector<w_char>& chars) const {
+  chars.clear();
+  if (utf8) {
+    u8_u16(chars, word);
+  } else {
+    static const std::string iso("8859-7");
+    if (encoding.size() < iso.size() ||
+        encoding.compare(encoding.size() - iso.size(), iso.size(), iso) != 0)
+      return false;
+    for (const char i : word) {
+      const unsigned char c = i;
+      chars.push_back(to_w_char(c >= 0xB8 || c == 0xB6 ? c + 0x02D0 : c));
+    }
+  }
+  return std::any_of(chars.begin(), chars.end(), [](w_char c) { return is_greek_letter(c); });
+}
+
+std::string HunspellImpl::from_greek_chars(const std::vector<w_char>& chars) const {
+  std::string word;
+  if (utf8) {
+    u16_u8(word, chars);
+  } else {
+    for (const unsigned short c : chars)
+      word.push_back((char)(is_greek_letter(c) ? c - 0x02D0 : c));
+  }
+  return word;
+}
+
+// lowering the last Σ of a word gives σ instead of ς
+void HunspellImpl::greek_final_sigma(std::string& u8, std::vector<w_char>& u16) const {
+  std::vector<w_char> chars;
+  if (!greek_chars(u8, chars) || chars.back() != to_w_char(0x03C3))
+    return;
+  chars.back() = to_w_char(0x03C2);
+  u8 = from_greek_chars(chars);
+  if (utf8)
+    u16 = std::move(chars);
+}
+
+// check the accented forms of a Greek word written in all capitals
+hentry* HunspellImpl::spell_greek_caps(const std::string& word,
+                                       int* info,
+                                       std::string* root,
+                                       std::chrono::steady_clock::time_point suggest_start) {
+  std::vector<w_char> chars;
+  if (!greek_chars(word, chars))
+    return nullptr;
+
+  std::string small(word);
+  std::vector<w_char> small_utf;
+  if (utf8)
+    small_utf = std::move(chars);
+  mkallsmall2(small, small_utf);
+  const std::string unchanged(small);
+  greek_final_sigma(small, small_utf);
+  greek_chars(small, chars);
+
+  auto check = [&](const std::vector<w_char>& form) -> hentry* {
+    std::string candidate(from_greek_chars(form));
+    for (int i = 0; i < 2; ++i) {
+      if (i == 1)
+        mkinitcap(candidate);
+      hentry* rv = checkword(candidate, info, root, suggest_start);
+      if (rv && !is_keepcase(rv))
+        return rv;
+      *info &= ~SPELL_FORBIDDEN;
+    }
+    return nullptr;
+  };
+
+  if (small != unchanged) {
+    if (hentry* rv = check(chars))
+      return rv;
+  }
+  if (std::any_of(chars.begin(), chars.end(), [](w_char c) { return is_greek_accented(c); }))
+    return nullptr;
+
+  // the accent is on one of the last three syllables
+  int syllables = 0;
+  bool vowel = false;
+  for (size_t i = chars.size(); i-- > 0;) {
+    const unsigned short accented = greek_add_accent(chars[i]);
+    if (!accented) {
+      vowel = false;
+      continue;
+    }
+    if (!vowel && ++syllables > 3)
+      break;
+    vowel = true;
+
+    std::vector<w_char> form(chars);
+    form[i] = to_w_char(accented);
+    if (hentry* rv = check(form))
+      return rv;
+    // ΑΫΛΟΣ -> άυλος
+    if (i + 1 < form.size() && (form[i + 1] == to_w_char(0x03CA) || form[i + 1] == to_w_char(0x03CB))) {
+      form[i + 1] = to_w_char(form[i + 1] == to_w_char(0x03CA) ? 0x03B9 : 0x03C5);
+      if (hentry* rv = check(form))
+        return rv;
+    }
+  }
+  return nullptr;
+}
+
+// write a capitalized suggestion without accents, if that form is good
+void HunspellImpl::greek_mkallcap(std::string& word, std::chrono::steady_clock::time_point suggest_start) {
+  std::vector<w_char> chars;
+  if (!greek_chars(word, chars))
+    return;
+  greek_strip_accents(chars);
+  std::string plain(from_greek_chars(chars));
+  std::vector<std::string> candidate_stack;
+  if (plain != word && spell(plain, candidate_stack, nullptr, nullptr, suggest_start))
+    word = std::move(plain);
+}
+
 void HunspellImpl::mkallcap(std::string& u8) {
   if (utf8) {
     std::vector<w_char> u16;
@@ -598,6 +787,8 @@ bool HunspellImpl::spell_internal(const std::string& word, std::vector<std::stri
   if ((i == n) && (nstate == NNUM))
     return true;
 
+  const std::string capsword(captype == ALLCAP ? scw : std::string());
+
   switch (captype) {
     case HUHCAP:
     /* FALLTHROUGH */
@@ -748,6 +939,14 @@ bool HunspellImpl::spell_internal(const std::string& word, std::vector<std::stri
         rv = nullptr;
       break;
     }
+  }
+
+  if (!rv && captype == ALLCAP && !(*info & SPELL_FORBIDDEN)) {
+    rv = spell_greek_caps(capsword, info, root, suggest_start);
+    // the parts of a broken Greek word need the capitals for the same check
+    std::vector<w_char> chars;
+    if (!rv && greek_chars(capsword, chars))
+      scw = capsword;
   }
 
   if (rv) {
@@ -1484,6 +1683,7 @@ std::vector<std::string> HunspellImpl::suggest_internal(const std::string& word,
     case ALLCAP: {
       std::string wspace(scw);
       mkallsmall2(wspace, sunicw);
+      greek_final_sigma(wspace, sunicw);
       good |= pSMgr->suggest(slst, wspace, &onlycmpdsug);
       if (std::chrono::steady_clock::now() - suggest_start > TIMELIMIT_GLOBAL_MS)
           return slst;
@@ -1496,6 +1696,7 @@ std::vector<std::string> HunspellImpl::suggest_internal(const std::string& word,
       pSMgr->mapsuggest(slst, suggest_start);
       for (auto& j : slst) {
         mkallcap(j);
+        greek_mkallcap(j, suggest_start);
         if (pAMgr && pAMgr->get_checksharps()) {
           if (utf8) {
             mystrrep(j, "\xC3\x9F", "SS");
@@ -1561,12 +1762,14 @@ std::vector<std::string> HunspellImpl::suggest_internal(const std::string& word,
       case ALLCAP: {
         std::string wspace(scw);
         mkallsmall2(wspace, sunicw);
+        greek_final_sigma(wspace, sunicw);
         size_t oldns = slst.size();
         pSMgr->ngsuggest(slst, wspace.c_str(), m_HMgrs, ALLCAP);
         if (std::chrono::steady_clock::now() - suggest_start > TIMELIMIT_GLOBAL_MS)
             return slst;
         for (size_t j = oldns; j < slst.size(); ++j) {
           mkallcap(slst[j]);
+          greek_mkallcap(slst[j], suggest_start);
         }
         break;
       }

@@ -110,6 +110,8 @@ utfcompound.dic \
 checksharps.dic \
 checksharpsutf.dic \
 checksharpsutf2.dic \
+greek_caps.dic \
+greek_capsutf.dic \
 germancompounding.dic \
 germancompoundingold.dic \
 i35725.dic \
@@ -560,6 +562,16 @@ checksharpsutf2.aff \
 checksharpsutf2.dic \
 checksharpsutf2.good \
 checksharpsutf2.wrong \
+greek_caps.aff \
+greek_caps.dic \
+greek_caps.good \
+greek_caps.sug \
+greek_caps.wrong \
+greek_capsutf.aff \
+greek_capsutf.dic \
+greek_capsutf.good \
+greek_capsutf.sug \
+greek_capsutf.wrong \
 conditionalprefix.aff \
 conditionalprefix.dic \
 conditionalprefix.good \
