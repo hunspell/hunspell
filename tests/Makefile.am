@@ -88,6 +88,7 @@ compoundrule5.dic \
 compoundrule6.dic \
 compoundrule7.dic \
 compoundrule8.dic \
+compoundrule9.dic \
 compoundaffix.dic \
 compoundaffix2.dic \
 compoundaffix3.dic \
@@ -473,6 +474,10 @@ compoundrule8.aff \
 compoundrule8.dic \
 compoundrule8.good \
 compoundrule8.wrong \
+compoundrule9.aff \
+compoundrule9.dic \
+compoundrule9.good \
+compoundrule9.wrong \
 compoundaffix.aff \
 compoundaffix.dic \
 compoundaffix.good \

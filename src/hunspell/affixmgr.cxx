@@ -1683,6 +1683,32 @@ int AffixMgr::defcpd_check(hentry*** words,
   return 0;
 }
 
+// is this stem, found under the affixes of the last word, the end of a COMPOUNDRULE?
+bool AffixMgr::completes_cpdrule(hentry* he, const AffixScratch& scratch) {
+  if (!scratch.cpdrule)
+    return true;
+  hentry** words = scratch.cpdrule->words;
+  bool ok = defcpd_check(&words, scratch.cpdrule->wnum, scratch.cpdrule->maxwordnum, he, nullptr, 1);
+  if (TraceCtx* t = trace_on(scratch.trace))
+    trace(*t, "test compoundrule \"%s\" -> %s", he->word, ok ? "pass" : "fail");
+  return ok;
+}
+
+// Look up the last word of a COMPOUNDRULE compound by its affixes. An affixed form can have
+// several stems, and only some of them may complete a rule, so the rules are checked for each one.
+struct hentry* AffixMgr::cpdrule_affix_check(const std::string& word,
+                                             size_t start,
+                                             hentry** words,
+                                             short wnum,
+                                             short maxwordnum,
+                                             AffixScratch& scratch) {
+  const AffixScratch::CpdRule cpdrule = {words, wnum, maxwordnum};
+  scratch.cpdrule = &cpdrule;
+  struct hentry* rv = affix_check(word, start, word.size() - start, scratch, FLAG_NULL, IN_CPD_END);
+  scratch.cpdrule = nullptr;
+  return rv;
+}
+
 inline int AffixMgr::candidate_check(const std::string& word, AffixScratch& scratch) {
 
   struct hentry* rv = lookup(word.c_str(), word.size());
@@ -2197,11 +2223,8 @@ struct hentry* AffixMgr::compound_check(const std::string& word,
             }
 
             if (!rv && !defcpdtable.empty() && words) {
-              if (i < word.size())
-                rv = affix_check(word, i, word.size() - i, scratch, 0, IN_CPD_END);
-              if (rv && defcpd_check(&words, wnum + 1, maxwordnum, rv, nullptr, 1))
+              if (i < word.size() && cpdrule_affix_check(word, i, words, wnum + 1, maxwordnum, scratch))
                 return rv_first;
-              rv = nullptr;
             }
 
             // test CHECKCOMPOUNDPATTERN conditions (allowed forms)
@@ -2793,8 +2816,8 @@ int AffixMgr::compound_check_morph(const std::string& word,
         }
 
         if (!rv && !defcpdtable.empty() && words) {
-          rv = affix_check(word, i, word.size() - i, scratch, 0, IN_CPD_END);
-          if (rv && words && defcpd_check(&words, wnum + 1, maxwordnum, rv, nullptr, 1)) {
+          rv = cpdrule_affix_check(word, i, words, wnum + 1, maxwordnum, scratch);
+          if (rv) {
             std::string m;
             if (compoundflag)
               m = affix_check_morph(word, i, word.size() - i, scratch, compoundflag);

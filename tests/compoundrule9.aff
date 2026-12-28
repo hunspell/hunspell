@@ -1,0 +1,19 @@
+# an affixed last word with several stems, where only one completes a rule (#102)
+COMPOUNDMIN 1
+COMPOUNDPERMITFLAG X
+COMPOUNDRULE 1
+COMPOUNDRULE AB
+
+SFX C Y 2
+SFX C 0 n [^l]
+SFX C l n l
+
+PFX P Y 1
+PFX P 0 un/X .
+
+SFX R Y 2
+SFX R 0 r/T [^o]
+SFX R o r/T o
+
+SFX T Y 1
+SFX T 0 s .

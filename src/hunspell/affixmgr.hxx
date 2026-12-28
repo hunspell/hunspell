@@ -113,6 +113,15 @@ struct AffixScratch {
   // where the affix path reports its decisions, or null while nothing is
   // listening
   TraceCtx* trace = nullptr;
+
+  // the compound whose last word is being looked up by its affixes, or null
+  // when a stem does not have to complete a COMPOUNDRULE
+  struct CpdRule {
+    hentry** words;
+    short wnum;
+    short maxwordnum;
+  };
+  const CpdRule* cpdrule = nullptr;
 };
 
 class AffixMgr {
@@ -336,6 +345,13 @@ class AffixMgr {
                    hentry* rv,
                    hentry** rwords,
                    char all);
+  bool completes_cpdrule(hentry* he, const AffixScratch& scratch);
+  struct hentry* cpdrule_affix_check(const std::string& word,
+                                     size_t start,
+                                     hentry** words,
+                                     short wnum,
+                                     short maxwordnum,
+                                     AffixScratch& scratch);
   int cpdcase_check(const std::string& word, size_t len);
   inline int candidate_check(const std::string& word, AffixScratch& scratch);
   void setcminmax(size_t* cmin, size_t* cmax, const char* word, size_t len);
