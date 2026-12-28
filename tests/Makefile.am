@@ -477,6 +477,7 @@ compoundrule8.wrong \
 compoundrule9.aff \
 compoundrule9.dic \
 compoundrule9.good \
+compoundrule9.morph \
 compoundrule9.wrong \
 compoundaffix.aff \
 compoundaffix.dic \

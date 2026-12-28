@@ -1,0 +1,20 @@
+> gan
+analyze(gan) =  st:gal fl:C
+analyze(gan) =  st:ga fl:C
+stem(gan) = gal
+stem(gan) = ga
+> seoga
+analyze(seoga) =  pa:seo st:seo pa:ga st:ga
+stem(seoga) = seoga
+> seogan
+analyze(seogan) =  pa:seo st:seo
+stem(seogan) = seo
+> seomin
+analyze(seomin) =  pa:seo st:seo
+stem(seomin) = seo
+> seoundo
+analyze(seoundo) =  pa:seo st:seo
+stem(seoundo) = seo
+> seovirs
+analyze(seovirs) =  pa:seo st:seo
+stem(seovirs) = seo
