@@ -322,7 +322,7 @@ struct hentry* PfxEntry::checkword(const std::string& word,
           trace(*t, "lookup \"%s\" -> entry \"%s\" flags=%s", tmpword.c_str(),
                 he->word, trace_flags(pmyMgr, he->astr, he->alen).c_str());
         do {
-          if (applies_to(he, needflag, t)) {
+          if (applies_to(he, needflag, t) && pmyMgr->completes_cpdrule(he, scratch)) {
             if (t)
               trace(*t, "accept");
             return he;
@@ -893,7 +893,8 @@ struct hentry* SfxEntry::checkword(const std::string& word,
           trace(*t, "lookup \"%s\" -> entry \"%s\" flags=%s", tmpword.c_str(),
                 he->word, trace_flags(pmyMgr, he->astr, he->alen).c_str());
         do {
-          if (applies_to(he, optflags, ep, cclass, needflag, badflag, t)) {
+          if (applies_to(he, optflags, ep, cclass, needflag, badflag, t) &&
+              pmyMgr->completes_cpdrule(he, scratch)) {
             if (t)
               trace(*t, "accept");
             return he;
