@@ -1684,11 +1684,18 @@ int AffixMgr::defcpd_check(hentry*** words,
 }
 
 // is this stem, found under the affixes of the last word, the end of a COMPOUNDRULE?
-bool AffixMgr::completes_cpdrule(hentry* he, const AffixScratch& scratch) {
+bool AffixMgr::completes_cpdrule(hentry* he, AffixScratch& scratch) {
   if (!scratch.cpdrule)
     return true;
-  hentry** words = scratch.cpdrule->words;
-  bool ok = defcpd_check(&words, scratch.cpdrule->wnum, scratch.cpdrule->maxwordnum, he, nullptr, 1);
+  AffixScratch::CpdRule& cpdrule = *scratch.cpdrule;
+  bool ok = false;
+  // several pairs of affixes can lead to the same stem
+  if (!cpdrule.refused.count(he)) {
+    hentry** words = cpdrule.words;
+    ok = defcpd_check(&words, cpdrule.wnum, cpdrule.maxwordnum, he, nullptr, 1);
+    if (!ok)
+      cpdrule.refused.insert(he);
+  }
   if (TraceCtx* t = trace_on(scratch.trace))
     trace(*t, "test compoundrule \"%s\" -> %s", he->word, ok ? "pass" : "fail");
   return ok;
@@ -1702,7 +1709,7 @@ struct hentry* AffixMgr::cpdrule_affix_check(const std::string& word,
                                              short wnum,
                                              short maxwordnum,
                                              AffixScratch& scratch) {
-  const AffixScratch::CpdRule cpdrule = {words, wnum, maxwordnum};
+  AffixScratch::CpdRule cpdrule = {words, wnum, maxwordnum, {}};
   scratch.cpdrule = &cpdrule;
   struct hentry* rv = affix_check(word, start, word.size() - start, scratch, FLAG_NULL, IN_CPD_END);
   scratch.cpdrule = nullptr;

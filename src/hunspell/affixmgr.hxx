@@ -120,8 +120,10 @@ struct AffixScratch {
     hentry** words;
     short wnum;
     short maxwordnum;
+    // the stems that complete no rule after these words
+    std::unordered_set<const hentry*> refused;
   };
-  const CpdRule* cpdrule = nullptr;
+  CpdRule* cpdrule = nullptr;
 };
 
 class AffixMgr {
@@ -345,7 +347,7 @@ class AffixMgr {
                    hentry* rv,
                    hentry** rwords,
                    char all);
-  bool completes_cpdrule(hentry* he, const AffixScratch& scratch);
+  bool completes_cpdrule(hentry* he, AffixScratch& scratch);
   struct hentry* cpdrule_affix_check(const std::string& word,
                                      size_t start,
                                      hentry** words,
