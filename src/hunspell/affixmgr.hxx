@@ -341,12 +341,12 @@ class AffixMgr {
                    SfxEntry* s1,
                    PfxEntry* p2,
                    SfxEntry* s2);
-  int defcpd_check(hentry*** words,
-                   short wnum,
-                   short maxwordnum,
-                   hentry* rv,
-                   hentry** rwords,
-                   char all);
+  int matches_compound_rule(hentry*** words,
+                            short wnum,
+                            short maxwordnum,
+                            hentry* rv,
+                            hentry** rwords,
+                            char all);
   bool completes_cpdrule(hentry* he, AffixScratch& scratch);
   struct hentry* cpdrule_affix_check(const std::string& word,
                                      size_t start,

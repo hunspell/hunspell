@@ -1446,13 +1446,13 @@ struct metachar_data {
   int btnum;          // number of matched characters in metacharacter
 };
 
-// check compound patterns
-int AffixMgr::defcpd_check(hentry*** words,
-                           short wnum,
-                           short maxwordnum,
-                           hentry* rv,
-                           hentry** def,
-                           char all) {
+// do the words so far fit a COMPOUNDRULE or, unless all is set, the start of one?
+int AffixMgr::matches_compound_rule(hentry*** words,
+                                    short wnum,
+                                    short maxwordnum,
+                                    hentry* rv,
+                                    hentry** def,
+                                    char all) {
   int w = 0;
 
   if (!*words) {
@@ -1594,7 +1594,7 @@ bool AffixMgr::completes_cpdrule(hentry* he, AffixScratch& scratch) {
   // several pairs of affixes can lead to the same stem
   if (!cpdrule.refused.count(he)) {
     hentry** words = cpdrule.words;
-    ok = defcpd_check(&words, cpdrule.wnum, cpdrule.maxwordnum, he, nullptr, 1);
+    ok = matches_compound_rule(&words, cpdrule.wnum, cpdrule.maxwordnum, he, nullptr, 1);
     if (!ok)
       cpdrule.refused.insert(he);
   }
@@ -1857,9 +1857,9 @@ struct hentry* AffixMgr::compound_check(const std::string& word,
                    has_flag(rv, compoundmiddle)) ||
                   (!defcpdtable.empty() && onlycpdrule &&
                    ((!words && !wordnum &&
-                     defcpd_check(&words, wnum, maxwordnum, rv, rwords, 0)) ||
+                     matches_compound_rule(&words, wnum, maxwordnum, rv, rwords, 0)) ||
                     (words &&
-                     defcpd_check(&words, wnum, maxwordnum, rv, rwords, 0))))) ||
+                     matches_compound_rule(&words, wnum, maxwordnum, rv, rwords, 0))))) ||
                 (scpd != 0 && checkcpdtable[scpd - 1].cond != FLAG_NULL &&
                  !has_flag(rv, checkcpdtable[scpd - 1].cond)))) {
           rv = rv->next_homonym;
@@ -2037,7 +2037,7 @@ struct hentry* AffixMgr::compound_check(const std::string& word,
             while ((rv) && ((needaffix && has_flag(rv, needaffix)) ||
                             !((compoundflag && !words && has_flag(rv, compoundflag)) ||
                               (compoundend && !words && has_flag(rv, compoundend)) ||
-                              (!defcpdtable.empty() && words && defcpd_check(&words, wnum + 1, maxwordnum, rv, nullptr, 1))) ||
+                              (!defcpdtable.empty() && words && matches_compound_rule(&words, wnum + 1, maxwordnum, rv, nullptr, 1))) ||
                             (scpd != 0 && checkcpdtable[scpd - 1].cond2 != FLAG_NULL &&
                              !has_flag(rv, checkcpdtable[scpd - 1].cond2)))) {
               rv = rv->next_homonym;
@@ -2443,9 +2443,9 @@ int AffixMgr::compound_check_morph(const std::string& word,
                  has_flag(rv, compoundmiddle)) ||
                 (!defcpdtable.empty() && onlycpdrule &&
                  ((!words && !wordnum &&
-                   defcpd_check(&words, wnum, maxwordnum, rv, rwords, 0)) ||
+                   matches_compound_rule(&words, wnum, maxwordnum, rv, rwords, 0)) ||
                   (words &&
-                   defcpd_check(&words, wnum, maxwordnum, rv, rwords, 0))))))) {
+                   matches_compound_rule(&words, wnum, maxwordnum, rv, rwords, 0))))))) {
         rv = rv->next_homonym;
       }
 
@@ -2611,7 +2611,7 @@ int AffixMgr::compound_check_morph(const std::string& word,
         while ((rv) && ((needaffix && has_flag(rv, needaffix)) ||
                         !((compoundflag && !words && has_flag(rv, compoundflag)) ||
                           (compoundend && !words && has_flag(rv, compoundend)) ||
-                          (!defcpdtable.empty() && words && defcpd_check(&words, wnum + 1, maxwordnum, rv, nullptr, 1))))) {
+                          (!defcpdtable.empty() && words && matches_compound_rule(&words, wnum + 1, maxwordnum, rv, nullptr, 1))))) {
           rv = rv->next_homonym;
         }
 
