@@ -931,6 +931,39 @@ namespace {
     }
     return nptr;
   }
+
+  // Set NextEQ/NextNE for one sorted bucket: NextNE is the first later
+  // entry whose key the entry is not a leading subset of, NextEQ is the
+  // next entry when the entry is a subset of it.
+  template <typename T, typename IsSubset>
+  void order_entries(T* head, IsSubset is_subset) {
+    for (T* ptr = head; ptr != nullptr; ptr = ptr->getNext()) {
+      T* nptr = ptr->getNext();
+      for (; nptr != nullptr; nptr = nptr->getNext()) {
+        if (!is_subset(ptr->getKey(), nptr->getKey()))
+          break;
+      }
+      ptr->setNextNE(nptr);
+      ptr->setNextEQ(nullptr);
+      if ((ptr->getNext()) &&
+          is_subset(ptr->getKey(), (ptr->getNext())->getKey()))
+        ptr->setNextEQ(ptr->getNext());
+    }
+
+    // if an entry is already a superset of an earlier entry but not a
+    // subset of the next one, searching can end there
+    for (T* ptr = head; ptr != nullptr; ptr = ptr->getNext()) {
+      T* nptr = ptr->getNext();
+      T* mptr = nullptr;
+      for (; nptr != nullptr; nptr = nptr->getNext()) {
+        if (!is_subset(ptr->getKey(), nptr->getKey()))
+          break;
+        mptr = nptr;
+      }
+      if (mptr)
+        mptr->setNextNE(nullptr);
+    }
+  }
 }
 
 // convert from binary tree to sorted list
@@ -960,49 +993,10 @@ SfxEntry* AffixMgr::process_sfx_in_order(SfxEntry* ptr, SfxEntry* nptr) {
 // reinitialize the PfxEntry links NextEQ and NextNE to speed searching
 // using the idea of leading subsets this time
 int AffixMgr::process_pfx_order() {
-  PfxEntry* ptr;
-
-  // loop through each prefix list starting point
   for (int i = 1; i < SETSIZE; i++) {
-    ptr = pStart[i];
-
-    // look through the remainder of the list
-    //  and find next entry with affix that
-    // the current one is not a subset of
-    // mark that as destination for NextNE
-    // use next in list that you are a subset
-    // of as NextEQ
-
-    for (; ptr != nullptr; ptr = ptr->getNext()) {
-      PfxEntry* nptr = ptr->getNext();
-      for (; nptr != nullptr; nptr = nptr->getNext()) {
-        if (!isSubset(ptr->getKey(), nptr->getKey()))
-          break;
-      }
-      ptr->setNextNE(nptr);
-      ptr->setNextEQ(nullptr);
-      if ((ptr->getNext()) &&
-          isSubset(ptr->getKey(), (ptr->getNext())->getKey()))
-        ptr->setNextEQ(ptr->getNext());
-    }
-
-    // now clean up by adding smart search termination strings:
-    // if you are already a superset of the previous prefix
-    // but not a subset of the next, search can end here
-    // so set NextNE properly
-
-    ptr = pStart[i];
-    for (; ptr != nullptr; ptr = ptr->getNext()) {
-      PfxEntry* nptr = ptr->getNext();
-      PfxEntry* mptr = nullptr;
-      for (; nptr != nullptr; nptr = nptr->getNext()) {
-        if (!isSubset(ptr->getKey(), nptr->getKey()))
-          break;
-        mptr = nptr;
-      }
-      if (mptr)
-        mptr->setNextNE(nullptr);
-    }
+    order_entries(pStart[i], [this](const char* a, const char* b) {
+      return isSubset(a, b);
+    });
   }
   return 0;
 }
@@ -1010,49 +1004,10 @@ int AffixMgr::process_pfx_order() {
 // initialize the SfxEntry links NextEQ and NextNE to speed searching
 // using the idea of leading subsets this time
 int AffixMgr::process_sfx_order() {
-  SfxEntry* ptr;
-
-  // loop through each prefix list starting point
   for (int i = 1; i < SETSIZE; i++) {
-    ptr = sStart[i];
-
-    // look through the remainder of the list
-    //  and find next entry with affix that
-    // the current one is not a subset of
-    // mark that as destination for NextNE
-    // use next in list that you are a subset
-    // of as NextEQ
-
-    for (; ptr != nullptr; ptr = ptr->getNext()) {
-      SfxEntry* nptr = ptr->getNext();
-      for (; nptr != nullptr; nptr = nptr->getNext()) {
-        if (!isSubset(ptr->getKey(), nptr->getKey()))
-          break;
-      }
-      ptr->setNextNE(nptr);
-      ptr->setNextEQ(nullptr);
-      if ((ptr->getNext()) &&
-          isSubset(ptr->getKey(), (ptr->getNext())->getKey()))
-        ptr->setNextEQ(ptr->getNext());
-    }
-
-    // now clean up by adding smart search termination strings:
-    // if you are already a superset of the previous suffix
-    // but not a subset of the next, search can end here
-    // so set NextNE properly
-
-    ptr = sStart[i];
-    for (; ptr != nullptr; ptr = ptr->getNext()) {
-      SfxEntry* nptr = ptr->getNext();
-      SfxEntry* mptr = nullptr;
-      for (; nptr != nullptr; nptr = nptr->getNext()) {
-        if (!isSubset(ptr->getKey(), nptr->getKey()))
-          break;
-        mptr = nptr;
-      }
-      if (mptr)
-        mptr->setNextNE(nullptr);
-    }
+    order_entries(sStart[i], [this](const char* a, const char* b) {
+      return isSubset(a, b);
+    });
   }
   return 0;
 }
