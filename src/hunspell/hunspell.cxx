@@ -2148,6 +2148,7 @@ std::vector<std::string> HunspellImpl::analyze_internal(const std::string& word)
       break;
     }
     case ALLCAP: {
+      const std::string capsword(scw);
       cat_result(result, pSMgr->suggest_morph(scw));
       if (abbv) {
         std::string u8buffer(scw);
@@ -2168,6 +2169,12 @@ std::vector<std::string> HunspellImpl::analyze_internal(const std::string& word)
         u8buffer.push_back('.');
 
         cat_result(result, pSMgr->suggest_morph(u8buffer));
+      }
+      const auto start = std::chrono::steady_clock::now();
+      for (const auto& form : greek_caps_forms(capsword, abbv != 0)) {
+        if (std::chrono::steady_clock::now() - start > TIMELIMIT_MS)
+          break;
+        cat_result(result, pSMgr->suggest_morph(form));
       }
       break;
     }

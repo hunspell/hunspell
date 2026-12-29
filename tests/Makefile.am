@@ -577,6 +577,7 @@ greek_caps.wrong \
 greek_capsutf.aff \
 greek_capsutf.dic \
 greek_capsutf.good \
+greek_capsutf.morph \
 greek_capsutf.sug \
 greek_capsutf.wrong \
 conditionalprefix.aff \
