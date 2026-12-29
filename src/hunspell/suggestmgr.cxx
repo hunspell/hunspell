@@ -268,7 +268,7 @@ bool SuggestMgr::suggest(std::vector<std::string>& slst,
     // perhaps we made chose the wrong char from a related set
     if ((slst.size() < maxSug) &&
         (!cpdsuggest || (slst.size() < oldSug + maxcpdsugs))) {
-      mapchars(slst, word, cpdsuggest, info);
+      mapchars(slst, word, cpdsuggest);
     }
     if (std::chrono::steady_clock::now() - suggest_start > TIMELIMIT_SUGGESTION_MS)
       return good_suggestion;
@@ -428,14 +428,13 @@ void SuggestMgr::capchars(std::vector<std::string>& wlst,
 
 void SuggestMgr::mapsuggest(std::vector<std::string>& slst,
                             std::chrono::steady_clock::time_point start_time) {
-  int info = 0;
   suggest_start = std::chrono::steady_clock::now();
   // the caller drops the REP suggestions too if MAP uses up the global limit
   if (suggest_start - start_time > TIMELIMIT_GLOBAL_MS - TIMELIMIT_SUGGESTION_MS)
     mapwords.clear();
   for (const auto& word : mapwords) {
     if (slst.size() < maxSug)
-      mapchars(slst, word, 0, info);
+      mapchars(slst, word, 0);
   }
   mapwords.clear();
 }
@@ -443,7 +442,7 @@ void SuggestMgr::mapsuggest(std::vector<std::string>& slst,
 // suggestions for when chose the wrong char out of a related set
 size_t SuggestMgr::mapchars(std::vector<std::string>& wlst,
                             const std::string& word,
-                            int cpdsuggest, int& info) {
+                            int cpdsuggest) {
   std::string candidate;
   std::chrono::steady_clock::time_point timelimit;
   int timer;
@@ -457,64 +456,74 @@ size_t SuggestMgr::mapchars(std::vector<std::string>& wlst,
 
   timelimit = std::chrono::steady_clock::now();
   timer = MINTIMER;
-  return map_related(word, candidate, 0, wlst, cpdsuggest,
-                     maptable, &timer, &timelimit, 0, info);
+  // Words with the fewest changes first. There can be millions of the others, too many to check
+  // within the time limit.
+  bool found = true;
+  for (int changes = 1; found && timer; ++changes) {
+    found = map_related(word, candidate, 0, changes, wlst, cpdsuggest,
+                        maptable, &timer, &timelimit, 0);
+    candidate.clear();
+  }
+  return wlst.size();
 }
 
-size_t SuggestMgr::map_related(const std::string& word,
-                               std::string& candidate,
-                               size_t wn,
-                               std::vector<std::string>& wlst,
-                               int cpdsuggest,
-                               const std::vector<mapentry>& maptable,
-                               int* timer,
-                               std::chrono::steady_clock::time_point* timelimit,
-                               int depth, int& info) {
-  if (word.size() == wn) {
-    if (candidate == word)
-      return wlst.size();
-    const int cwrd = std::find(wlst.begin(), wlst.end(), candidate) != wlst.end() ? 0 : 1;
-    if ((cwrd) && checkword(candidate, cpdsuggest, timer, timelimit)) {
-      if (wlst.size() < maxSug) {
-        wlst.push_back(candidate);
-      }
-    }
-    return wlst.size();
+// Check the words with exactly the given number of changes from wn on.
+// Returns false if there is no such word.
+bool SuggestMgr::map_related(const std::string& word,
+                             std::string& candidate,
+                             size_t wn,
+                             int changes,
+                             std::vector<std::string>& wlst,
+                             int cpdsuggest,
+                             const std::vector<mapentry>& maptable,
+                             int* timer,
+                             std::chrono::steady_clock::time_point* timelimit,
+                             int depth) {
+  const size_t cn = candidate.size();
+  if (changes == 0) {
+    candidate.append(word, wn, std::string::npos);
+    if (candidate != word && wlst.size() < maxSug &&
+        std::find(wlst.begin(), wlst.end(), candidate) == wlst.end() &&
+        checkword(candidate, cpdsuggest, timer, timelimit))
+      wlst.push_back(candidate);
+    candidate.resize(cn);
+    if (std::chrono::steady_clock::now() - suggest_start > TIMELIMIT_SUGGESTION_MS)
+      *timer = 0;
+    return true;
   }
+
+  if (word.size() == wn)
+    return false;
 
   if (depth > 0x3F00) {
     *timer = 0;
-    return wlst.size();
+    return false;
   }
 
-  const size_t cn = candidate.size();
-  int in_map = 0;
-  for (size_t j = 0; j < maptable.size(); ++j) {
-    for (size_t k = 0; k < maptable[j].size(); ++k) {
-      size_t len = maptable[j][k].size();
-      if (len && word.compare(wn, len, maptable[j][k]) == 0) {
-        in_map = 1;
-        for (size_t l = 0; l < maptable[j].size(); ++l) {
-          candidate.resize(cn);
-          candidate.append(maptable[j][l]);
-          map_related(word, candidate, wn + len, wlst,
-                           cpdsuggest, maptable, timer, timelimit, depth + 1, info);
-          if (!(*timer))
-            return wlst.size();
-          if (std::chrono::steady_clock::now() - suggest_start > TIMELIMIT_SUGGESTION_MS) {
-            *timer = 0;
-            return wlst.size();
-          }
-        }
+  bool found = false;
+  for (const mapentry& entry : maptable) {
+    for (const std::string& from : entry) {
+      if (from.empty() || word.compare(wn, from.size(), from) != 0)
+        continue;
+      for (const std::string& to : entry) {
+        if (to == from)
+          continue;
+        candidate.resize(cn);
+        candidate.append(to);
+        found |= map_related(word, candidate, wn + from.size(), changes - 1, wlst,
+                             cpdsuggest, maptable, timer, timelimit, depth + 1);
+        if (!*timer)
+          return found;
       }
     }
   }
-  if (!in_map) {
-    candidate.push_back(word[wn]);
-    map_related(word, candidate, wn + 1, wlst, cpdsuggest,
-                maptable, timer, timelimit, depth + 1, info);
-  }
-  return wlst.size();
+
+  // no change here
+  candidate.resize(cn);
+  candidate.push_back(word[wn]);
+  found |= map_related(word, candidate, wn + 1, changes, wlst, cpdsuggest,
+                       maptable, timer, timelimit, depth + 1);
+  return found;
 }
 
 // suggestions for a typical fault of spelling, that

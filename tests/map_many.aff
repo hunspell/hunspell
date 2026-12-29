@@ -1,0 +1,13 @@
+# Words with the fewest MAP changes are suggested first, there are too many
+# possible changes in a long word to check all of them.
+SET UTF-8
+
+# switch off ngram suggestion for testing
+MAXNGRAMSUGS 0
+
+MAP 5
+MAP aàâäá
+MAP eéèêë
+MAP iîïíì
+MAP oôöóò
+MAP uùûüú
