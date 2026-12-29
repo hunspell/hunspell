@@ -377,7 +377,7 @@ int HashMgr::add_word(const std::string& in_word,
     if ((!dp->next_homonym) && (strcmp(hp->word, dp->word) == 0)) {
       // remove hidden onlyupcase homonym
       if (!onlyupcase) {
-        if ((dp->astr) && TESTAFF(dp->astr, ONLYUPCASEFLAG, dp->alen)) {
+        if ((dp->astr) && has_flag(dp, ONLYUPCASEFLAG)) {
           release_flags(dp->astr, dp->var & H_OPT_OWNFLAGS);
           dp->astr = hp->astr;
           dp->alen = hp->alen;
@@ -405,7 +405,7 @@ int HashMgr::add_word(const std::string& in_word,
   if (strcmp(hp->word, dp->word) == 0) {
     // remove hidden onlyupcase homonym
     if (!onlyupcase) {
-      if ((dp->astr) && TESTAFF(dp->astr, ONLYUPCASEFLAG, dp->alen)) {
+      if ((dp->astr) && has_flag(dp, ONLYUPCASEFLAG)) {
         release_flags(dp->astr, dp->var & H_OPT_OWNFLAGS);
         dp->astr = hp->astr;
         dp->alen = hp->alen;
@@ -543,9 +543,9 @@ std::string HashMgr::hidden_capitalized_form(const std::string& word) {
 // only to the hidden capitalized ones
 void HashMgr::add_forbidden_flag(struct hentry* dp, bool onlyupcase) {
   for (; dp; dp = dp->next_homonym) {
-    if (onlyupcase && !(dp->astr && TESTAFF(dp->astr, ONLYUPCASEFLAG, dp->alen)))
+    if (onlyupcase && !(dp->astr && has_flag(dp, ONLYUPCASEFLAG)))
       continue;
-    if ((dp->alen == 0 || !TESTAFF(dp->astr, forbiddenword, dp->alen)) &&
+    if ((dp->alen == 0 || !has_flag(dp, forbiddenword)) &&
         dp->alen < std::numeric_limits<short>::max()) {
       auto flags = new unsigned short[dp->alen + 1];
       for (int i = 0; i < dp->alen; i++)
@@ -564,9 +564,9 @@ void HashMgr::add_forbidden_flag(struct hentry* dp, bool onlyupcase) {
 // onlyupcase, only from the hidden capitalized ones
 void HashMgr::clear_forbidden_flag(struct hentry* dp, bool onlyupcase) {
   for (; dp; dp = dp->next_homonym) {
-    if (onlyupcase && !(dp->astr && TESTAFF(dp->astr, ONLYUPCASEFLAG, dp->alen)))
+    if (onlyupcase && !(dp->astr && has_flag(dp, ONLYUPCASEFLAG)))
       continue;
-    if (dp->astr && TESTAFF(dp->astr, forbiddenword, dp->alen)) {
+    if (dp->astr && has_flag(dp, forbiddenword)) {
       if (dp->alen == 1) {
         release_flags(dp->astr, dp->var & H_OPT_OWNFLAGS);
         dp->astr = nullptr;

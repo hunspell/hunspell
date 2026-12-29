@@ -1069,7 +1069,7 @@ struct hentry* AffixMgr::prefix_check(const std::string& word,
       ++candidates;
       rv = pe->checkword(word, start, len, in_compound, needflag, scratch);
       // Skip a stem with the avoid flag and keep scanning the other prefixes.
-      if (rv && avoidflag != FLAG_NULL && TESTAFF(rv->astr, avoidflag, rv->alen)) {
+      if (rv && avoidflag != FLAG_NULL && has_flag(rv, avoidflag)) {
         trace_avoidflag(t, avoidflag, rv);
         rv = nullptr;
       }
@@ -1099,7 +1099,7 @@ struct hentry* AffixMgr::prefix_check(const std::string& word,
         // check prefix
         ++candidates;
         rv = pptr->checkword(word, start, len, in_compound, needflag, scratch);
-        if (rv && avoidflag != FLAG_NULL && TESTAFF(rv->astr, avoidflag, rv->alen)) {
+        if (rv && avoidflag != FLAG_NULL && has_flag(rv, avoidflag)) {
           trace_avoidflag(t, avoidflag, rv);
           rv = nullptr;
         }
@@ -1357,7 +1357,7 @@ static std::string trace_join_word(const AffixMgr* pAMgr, const hentry* entry) {
 // one side of a compound join carries a flag when the dictionary entry has it, or when a prefix or
 // suffix that built that side passes it on through its continuation classes
 static bool join_side_has_flag(const hentry* entry, FLAG cond, PfxEntry* p, SfxEntry* s) {
-  return (entry->astr && TESTAFF(entry->astr, cond, entry->alen)) ||
+  return (entry->astr && has_flag(entry, cond)) ||
          (p && p->getCont() && TESTAFF(p->getCont(), cond, p->getContLen())) ||
          (s && s->getCont() && TESTAFF(s->getCont(), cond, s->getContLen()));
 }
@@ -1489,7 +1489,7 @@ int AffixMgr::defcpd_check(hentry*** words,
   for (auto& i : defcpdtable) {
     for (auto& j : i) {
       if (j != '*' && j != '?' &&
-          TESTAFF(rv->astr, j, rv->alen)) {
+          has_flag(rv, j)) {
         ok = 1;
         break;
       }
@@ -1520,8 +1520,7 @@ int AffixMgr::defcpd_check(hentry*** words,
           while (wp <= wend) {
             if (!(*words)[wp] ||
                 !(*words)[wp]->alen ||
-                !TESTAFF((*words)[wp]->astr, i[pp - 2],
-                         (*words)[wp]->alen)) {
+                !has_flag((*words)[wp], i[pp - 2])) {
               ok2 = 0;
               break;
             }
@@ -1539,8 +1538,7 @@ int AffixMgr::defcpd_check(hentry*** words,
         } else {
           ok2 = 1;
           if (!(*words)[wp] || !(*words)[wp]->alen ||
-              !TESTAFF((*words)[wp]->astr, i[pp],
-                       (*words)[wp]->alen)) {
+              !has_flag((*words)[wp], i[pp])) {
             ok = 0;
             break;
           }
@@ -1829,7 +1827,7 @@ struct hentry* AffixMgr::compound_check(const std::string& word,
         // forbid dictionary stems with COMPOUNDFORBIDFLAG in
         // compound words, overriding the effect of COMPOUNDPERMITFLAG
         if ((rv) && compoundforbidflag &&
-                TESTAFF(rv->astr, compoundforbidflag, rv->alen) && !hu_mov_rule) {
+                has_flag(rv, compoundforbidflag) && !hu_mov_rule) {
             bool would_continue = !onlycpdrule && simplifiedcpd;
             if (!scpd && would_continue) {
                 // given the while conditions that continue jumps to, this situation
@@ -1852,20 +1850,20 @@ struct hentry* AffixMgr::compound_check(const std::string& word,
 
         // search homonym with compound flag
         while ((rv) && !hu_mov_rule &&
-               ((needaffix && TESTAFF(rv->astr, needaffix, rv->alen)) ||
+               ((needaffix && has_flag(rv, needaffix)) ||
                 !((compoundflag && !words && !onlycpdrule &&
-                   TESTAFF(rv->astr, compoundflag, rv->alen)) ||
+                   has_flag(rv, compoundflag)) ||
                   (compoundbegin && !wordnum && !onlycpdrule &&
-                   TESTAFF(rv->astr, compoundbegin, rv->alen)) ||
+                   has_flag(rv, compoundbegin)) ||
                   (compoundmiddle && wordnum && !words && !onlycpdrule &&
-                   TESTAFF(rv->astr, compoundmiddle, rv->alen)) ||
+                   has_flag(rv, compoundmiddle)) ||
                   (!defcpdtable.empty() && onlycpdrule &&
                    ((!words && !wordnum &&
                      defcpd_check(&words, wnum, maxwordnum, rv, rwords, 0)) ||
                     (words &&
                      defcpd_check(&words, wnum, maxwordnum, rv, rwords, 0))))) ||
                 (scpd != 0 && checkcpdtable[scpd - 1].cond != FLAG_NULL &&
-                 !TESTAFF(rv->astr, checkcpdtable[scpd - 1].cond, rv->alen)))) {
+                 !has_flag(rv, checkcpdtable[scpd - 1].cond)))) {
           rv = rv->next_homonym;
         }
 
@@ -1903,11 +1901,11 @@ struct hentry* AffixMgr::compound_check(const std::string& word,
                  (rv = prefix_check(st, 0, i, hu_mov_rule ? IN_CPD_OTHER : IN_CPD_BEGIN, scratch, compoundmiddle))))))
             checked_prefix = 1;
           // else check forbiddenwords and needaffix
-        } else if (rv->astr && (TESTAFF(rv->astr, forbiddenword, rv->alen) ||
-                                TESTAFF(rv->astr, needaffix, rv->alen) ||
-                                TESTAFF(rv->astr, ONLYUPCASEFLAG, rv->alen) ||
+        } else if (rv->astr && (has_flag(rv, forbiddenword) ||
+                                has_flag(rv, needaffix) ||
+                                has_flag(rv, ONLYUPCASEFLAG) ||
                                 (is_sug && nosuggest &&
-                                 TESTAFF(rv->astr, nosuggest, rv->alen)))) {
+                                 has_flag(rv, nosuggest)))) {
           st[i] = ch;
           // continue;
           break;
@@ -1944,34 +1942,32 @@ struct hentry* AffixMgr::compound_check(const std::string& word,
 
         // check forbiddenwords
         if ((rv) && (rv->astr) &&
-            (TESTAFF(rv->astr, forbiddenword, rv->alen) ||
-             TESTAFF(rv->astr, ONLYUPCASEFLAG, rv->alen) ||
-             (is_sug && nosuggest && TESTAFF(rv->astr, nosuggest, rv->alen)))) {
+            (has_flag(rv, forbiddenword) ||
+             has_flag(rv, ONLYUPCASEFLAG) ||
+             (is_sug && nosuggest && has_flag(rv, nosuggest)))) {
           return nullptr;
         }
 
         // increment word number, if the second root has a compoundroot flag
         if ((rv) && compoundroot &&
-            (TESTAFF(rv->astr, compoundroot, rv->alen))) {
+            (has_flag(rv, compoundroot))) {
           wordnum++;
         }
 
         // first word is acceptable in compound words?
         if (((rv) &&
              (checked_prefix || (words && words[wnum]) ||
-              (compoundflag && TESTAFF(rv->astr, compoundflag, rv->alen)) ||
+              (compoundflag && has_flag(rv, compoundflag)) ||
               ((oldwordnum == 0) && compoundbegin &&
-               TESTAFF(rv->astr, compoundbegin, rv->alen)) ||
+               has_flag(rv, compoundbegin)) ||
               ((oldwordnum > 0) && compoundmiddle &&
-               TESTAFF(rv->astr, compoundmiddle, rv->alen))
+               has_flag(rv, compoundmiddle))
 
               // LANG_hu section: spec. Hungarian rule
               || ((langnum == LANG_hu) && hu_mov_rule &&
-                  (TESTAFF(
-                       rv->astr, 'F',
-                       rv->alen) ||  // XXX hardwired Hungarian dictionary codes
-                   TESTAFF(rv->astr, 'G', rv->alen) ||
-                   TESTAFF(rv->astr, 'H', rv->alen)))
+                  (has_flag(rv, 'F') ||  // XXX hardwired Hungarian dictionary codes
+                   has_flag(rv, 'G') ||
+                   has_flag(rv, 'H')))
               // END of LANG_hu section
               ) &&
              (
@@ -2044,18 +2040,18 @@ struct hentry* AffixMgr::compound_check(const std::string& word,
             }
 
             // search homonym with compound flag
-            while ((rv) && ((needaffix && TESTAFF(rv->astr, needaffix, rv->alen)) ||
-                            !((compoundflag && !words && TESTAFF(rv->astr, compoundflag, rv->alen)) ||
-                              (compoundend && !words && TESTAFF(rv->astr, compoundend, rv->alen)) ||
+            while ((rv) && ((needaffix && has_flag(rv, needaffix)) ||
+                            !((compoundflag && !words && has_flag(rv, compoundflag)) ||
+                              (compoundend && !words && has_flag(rv, compoundend)) ||
                               (!defcpdtable.empty() && words && defcpd_check(&words, wnum + 1, maxwordnum, rv, nullptr, 1))) ||
                             (scpd != 0 && checkcpdtable[scpd - 1].cond2 != FLAG_NULL &&
-                             !TESTAFF(rv->astr, checkcpdtable[scpd - 1].cond2, rv->alen)))) {
+                             !has_flag(rv, checkcpdtable[scpd - 1].cond2)))) {
               rv = rv->next_homonym;
             }
 
             // check FORCEUCASE
             if (rv && forceucase &&
-                (TESTAFF(rv->astr, forceucase, rv->alen)) &&
+                (has_flag(rv, forceucase)) &&
                 !(info && *info & SPELL_ORIGCAP))
               rv = nullptr;
 
@@ -2068,24 +2064,24 @@ struct hentry* AffixMgr::compound_check(const std::string& word,
             // LANG_hu section: spec. Hungarian rule, XXX hardwired dictionary
             // code
             if ((rv) && (langnum == LANG_hu) &&
-                (TESTAFF(rv->astr, 'I', rv->alen)) &&
-                !(TESTAFF(rv->astr, 'J', rv->alen))) {
+                (has_flag(rv, 'I')) &&
+                !(has_flag(rv, 'J'))) {
               numsyllable--;
             }
             // END of LANG_hu section
 
             // increment word number, if the second root has a compoundroot flag
             if ((rv) && (compoundroot) &&
-                (TESTAFF(rv->astr, compoundroot, rv->alen))) {
+                (has_flag(rv, compoundroot))) {
               wordnum++;
             }
 
             // check forbiddenwords
             if ((rv) && (rv->astr) &&
-                (TESTAFF(rv->astr, forbiddenword, rv->alen) ||
-                 TESTAFF(rv->astr, ONLYUPCASEFLAG, rv->alen) ||
+                (has_flag(rv, forbiddenword) ||
+                 has_flag(rv, ONLYUPCASEFLAG) ||
                  (is_sug && nosuggest &&
-                  TESTAFF(rv->astr, nosuggest, rv->alen))))
+                  has_flag(rv, nosuggest))))
               return nullptr;
 
             // second word is acceptable, as a root?
@@ -2094,8 +2090,8 @@ struct hentry* AffixMgr::compound_check(const std::string& word,
             // then the syllable number of root words must be 6, or lesser.
 
             if ((rv) &&
-                ((compoundflag && TESTAFF(rv->astr, compoundflag, rv->alen)) ||
-                 (compoundend && TESTAFF(rv->astr, compoundend, rv->alen))) &&
+                ((compoundflag && has_flag(rv, compoundflag)) ||
+                 (compoundend && has_flag(rv, compoundend))) &&
                 (((cpdwordmax == -1) || (wordnum + 1 < cpdwordmax)) ||
                  ((cpdmaxsyllable != 0) &&
                   (numsyllable + get_syllable(std::string(HENTRY_WORD(rv), rv->blen)) <=
@@ -2108,7 +2104,7 @@ struct hentry* AffixMgr::compound_check(const std::string& word,
                 // test CHECKCOMPOUNDPATTERN conditions
                 &&
                 (scpd == 0 || checkcpdtable[scpd - 1].cond2 == FLAG_NULL ||
-                 TESTAFF(rv->astr, checkcpdtable[scpd - 1].cond2, rv->alen))) {
+                 has_flag(rv, checkcpdtable[scpd - 1].cond2))) {
               // forbid compound word, if it is a non-compound word with typical
               // fault
               if ((checkcompoundrep && cpdrep_check(word, len, scratch, timelimit_exceeded, clock_time_start)) ||
@@ -2164,16 +2160,16 @@ struct hentry* AffixMgr::compound_check(const std::string& word,
 
             // check FORCEUCASE
             if (rv && forceucase &&
-                (TESTAFF(rv->astr, forceucase, rv->alen)) &&
+                (has_flag(rv, forceucase)) &&
                 !(info && *info & SPELL_ORIGCAP))
               rv = nullptr;
 
             // check forbiddenwords
             if ((rv) && (rv->astr) &&
-                (TESTAFF(rv->astr, forbiddenword, rv->alen) ||
-                 TESTAFF(rv->astr, ONLYUPCASEFLAG, rv->alen) ||
+                (has_flag(rv, forbiddenword) ||
+                 has_flag(rv, ONLYUPCASEFLAG) ||
                  (is_sug && nosuggest &&
-                  TESTAFF(rv->astr, nosuggest, rv->alen))))
+                  has_flag(rv, nosuggest))))
               return nullptr;
 
             // pfxappnd = prefix of word+i, or NULL
@@ -2216,7 +2212,7 @@ struct hentry* AffixMgr::compound_check(const std::string& word,
                     break;
                   }
                   case 'I': {
-                    if (rv && TESTAFF(rv->astr, 'J', rv->alen))
+                    if (rv && has_flag(rv, 'J'))
                       numsyllable += 1;
                     break;
                   }
@@ -2226,7 +2222,7 @@ struct hentry* AffixMgr::compound_check(const std::string& word,
 
             // increment word number, if the second word has a compoundroot flag
             if ((rv) && (compoundroot) &&
-                (TESTAFF(rv->astr, compoundroot, rv->alen))) {
+                (has_flag(rv, compoundroot))) {
               wordnum++;
             }
             // second word is acceptable, as a word with prefix or/and suffix?
@@ -2292,7 +2288,7 @@ struct hentry* AffixMgr::compound_check(const std::string& word,
                     if (!rv2 && len <= word.size())
                       rv2 = affix_check(word, 0, len, scratch);
                     if (rv2 && rv2->astr &&
-                        TESTAFF(rv2->astr, forbiddenword, rv2->alen) &&
+                        has_flag(rv2, forbiddenword) &&
                         (strncmp(rv2->word, st.c_str(), i + rv->blen) == 0)) {
                       return nullptr;
                     }
@@ -2439,20 +2435,20 @@ int AffixMgr::compound_check_morph(const std::string& word,
       // forbid dictionary stems with COMPOUNDFORBIDFLAG in
       // compound words, overriding the effect of COMPOUNDPERMITFLAG
       if ((rv) && compoundforbidflag &&
-              TESTAFF(rv->astr, compoundforbidflag, rv->alen) && !hu_mov_rule) {
+              has_flag(rv, compoundforbidflag) && !hu_mov_rule) {
         st[i] = ch;
         continue;
       }
 
       // search homonym with compound flag
       while ((rv) && !hu_mov_rule &&
-             ((needaffix && TESTAFF(rv->astr, needaffix, rv->alen)) ||
+             ((needaffix && has_flag(rv, needaffix)) ||
               !((compoundflag && !words && !onlycpdrule &&
-                 TESTAFF(rv->astr, compoundflag, rv->alen)) ||
+                 has_flag(rv, compoundflag)) ||
                 (compoundbegin && !wordnum && !onlycpdrule &&
-                 TESTAFF(rv->astr, compoundbegin, rv->alen)) ||
+                 has_flag(rv, compoundbegin)) ||
                 (compoundmiddle && wordnum && !words && !onlycpdrule &&
-                 TESTAFF(rv->astr, compoundmiddle, rv->alen)) ||
+                 has_flag(rv, compoundmiddle)) ||
                 (!defcpdtable.empty() && onlycpdrule &&
                  ((!words && !wordnum &&
                    defcpd_check(&words, wnum, maxwordnum, rv, rwords, 0)) ||
@@ -2527,9 +2523,9 @@ int AffixMgr::compound_check_morph(const std::string& word,
           checked_prefix = 1;
         }
         // else check forbiddenwords
-      } else if (rv->astr && (TESTAFF(rv->astr, forbiddenword, rv->alen) ||
-                              TESTAFF(rv->astr, ONLYUPCASEFLAG, rv->alen) ||
-                              TESTAFF(rv->astr, needaffix, rv->alen))) {
+      } else if (rv->astr && (has_flag(rv, forbiddenword) ||
+                              has_flag(rv, ONLYUPCASEFLAG) ||
+                              has_flag(rv, needaffix))) {
         st[i] = ch;
         continue;
       }
@@ -2565,27 +2561,27 @@ int AffixMgr::compound_check_morph(const std::string& word,
       }
 
       // check forbiddenwords
-      if ((rv) && (rv->astr) && (TESTAFF(rv->astr, forbiddenword, rv->alen) ||
-                                 TESTAFF(rv->astr, ONLYUPCASEFLAG, rv->alen))) {
+      if ((rv) && (rv->astr) && (has_flag(rv, forbiddenword) ||
+                                 has_flag(rv, ONLYUPCASEFLAG))) {
         st[i] = ch;
         continue;
       }
 
       // increment word number, if the second root has a compoundroot flag
       if ((rv) && (compoundroot) &&
-          (TESTAFF(rv->astr, compoundroot, rv->alen))) {
+          (has_flag(rv, compoundroot))) {
         wordnum++;
       }
 
       // first word is acceptable in compound words?
       if (((rv) &&
-           (checked_prefix || (words && words[wnum]) || (compoundflag && TESTAFF(rv->astr, compoundflag, rv->alen)) ||
-            ((oldwordnum == 0) && compoundbegin && TESTAFF(rv->astr, compoundbegin, rv->alen)) ||
-            ((oldwordnum > 0) && compoundmiddle && TESTAFF(rv->astr, compoundmiddle, rv->alen))
+           (checked_prefix || (words && words[wnum]) || (compoundflag && has_flag(rv, compoundflag)) ||
+            ((oldwordnum == 0) && compoundbegin && has_flag(rv, compoundbegin)) ||
+            ((oldwordnum > 0) && compoundmiddle && has_flag(rv, compoundmiddle))
             // LANG_hu section: spec. Hungarian rule
             || ((langnum == LANG_hu) &&  // hu_mov_rule
                 hu_mov_rule &&
-                (TESTAFF(rv->astr, 'F', rv->alen) || TESTAFF(rv->astr, 'G', rv->alen) || TESTAFF(rv->astr, 'H', rv->alen)))
+                (has_flag(rv, 'F') || has_flag(rv, 'G') || has_flag(rv, 'H')))
             // END of LANG_hu section
             ) &&
            !((checkcompoundtriple && !words &&  // test triple letters
@@ -2620,9 +2616,9 @@ int AffixMgr::compound_check_morph(const std::string& word,
         rv = lookup(word.c_str() + i, word.size() - i);  // perhaps without prefix
 
         // search homonym with compound flag
-        while ((rv) && ((needaffix && TESTAFF(rv->astr, needaffix, rv->alen)) ||
-                        !((compoundflag && !words && TESTAFF(rv->astr, compoundflag, rv->alen)) ||
-                          (compoundend && !words && TESTAFF(rv->astr, compoundend, rv->alen)) ||
+        while ((rv) && ((needaffix && has_flag(rv, needaffix)) ||
+                        !((compoundflag && !words && has_flag(rv, compoundflag)) ||
+                          (compoundend && !words && has_flag(rv, compoundend)) ||
                           (!defcpdtable.empty() && words && defcpd_check(&words, wnum + 1, maxwordnum, rv, nullptr, 1))))) {
           rv = rv->next_homonym;
         }
@@ -2653,21 +2649,21 @@ int AffixMgr::compound_check_morph(const std::string& word,
 
         // LANG_hu section: spec. Hungarian rule
         if ((rv) && (langnum == LANG_hu) &&
-            (TESTAFF(rv->astr, 'I', rv->alen)) &&
-            !(TESTAFF(rv->astr, 'J', rv->alen))) {
+            (has_flag(rv, 'I')) &&
+            !(has_flag(rv, 'J'))) {
           numsyllable--;
         }
         // END of LANG_hu section
         // increment word number, if the second root has a compoundroot flag
         if ((rv) && (compoundroot) &&
-            (TESTAFF(rv->astr, compoundroot, rv->alen))) {
+            (has_flag(rv, compoundroot))) {
           wordnum++;
         }
 
         // check forbiddenwords
         if ((rv) && (rv->astr) &&
-            (TESTAFF(rv->astr, forbiddenword, rv->alen) ||
-             TESTAFF(rv->astr, ONLYUPCASEFLAG, rv->alen))) {
+            (has_flag(rv, forbiddenword) ||
+             has_flag(rv, ONLYUPCASEFLAG))) {
           st[i] = ch;
           wordnum = oldwordnum;
           numsyllable = oldnumsyllable;
@@ -2679,8 +2675,8 @@ int AffixMgr::compound_check_morph(const std::string& word,
         // when compound forms consist of 2 words, or if more,
         // then the syllable number of root words must be 6, or lesser.
         if ((rv) &&
-            ((compoundflag && TESTAFF(rv->astr, compoundflag, rv->alen)) ||
-             (compoundend && TESTAFF(rv->astr, compoundend, rv->alen))) &&
+            ((compoundflag && has_flag(rv, compoundflag)) ||
+             (compoundend && has_flag(rv, compoundend))) &&
             (((cpdwordmax == -1) || (wordnum + 1 < cpdwordmax)) ||
              ((cpdmaxsyllable != 0) &&
               (numsyllable + get_syllable(std::string(HENTRY_WORD(rv), rv->blen)) <=
@@ -2762,9 +2758,9 @@ int AffixMgr::compound_check_morph(const std::string& word,
 
         // check forbiddenwords
         if ((rv) && (rv->astr) &&
-            (TESTAFF(rv->astr, forbiddenword, rv->alen) ||
-             TESTAFF(rv->astr, ONLYUPCASEFLAG, rv->alen)) &&
-            (!TESTAFF(rv->astr, needaffix, rv->alen))) {
+            (has_flag(rv, forbiddenword) ||
+             has_flag(rv, ONLYUPCASEFLAG)) &&
+            (!has_flag(rv, needaffix))) {
           st[i] = ch;
           wordnum = oldwordnum;
           numsyllable = oldnumsyllable;
@@ -2804,7 +2800,7 @@ int AffixMgr::compound_check_morph(const std::string& word,
                 break;
               }
               case 'I': {
-                if (rv && TESTAFF(rv->astr, 'J', rv->alen))
+                if (rv && has_flag(rv, 'J'))
                   numsyllable += 1;
                 break;
               }
@@ -2814,7 +2810,7 @@ int AffixMgr::compound_check_morph(const std::string& word,
 
         // increment word number, if the second word has a compoundroot flag
         if ((rv) && (compoundroot) &&
-            (TESTAFF(rv->astr, compoundroot, rv->alen))) {
+            (has_flag(rv, compoundroot))) {
           wordnum++;
         }
         // second word is acceptable, as a word with prefix or/and suffix?
@@ -2998,7 +2994,7 @@ struct hentry* AffixMgr::suffix_check(const std::string& word,
                            (in_compound ? 0 : onlyincompound),
                            scratch);
         // Skip a stem with the avoid flag and keep scanning the other suffixes.
-        if (rv && avoidflag != FLAG_NULL && TESTAFF(rv->astr, avoidflag, rv->alen)) {
+        if (rv && avoidflag != FLAG_NULL && has_flag(rv, avoidflag)) {
           trace_avoidflag(t, avoidflag, rv);
           rv = nullptr;
         }
@@ -3033,7 +3029,7 @@ struct hentry* AffixMgr::suffix_check(const std::string& word,
                              cclass, needflag,
                              (in_compound ? 0 : onlyincompound),
                              scratch);
-        if (rv && avoidflag != FLAG_NULL && TESTAFF(rv->astr, avoidflag, rv->alen)) {
+        if (rv && avoidflag != FLAG_NULL && has_flag(rv, avoidflag)) {
           trace_avoidflag(t, avoidflag, rv);
           rv = nullptr;
         }
@@ -3546,8 +3542,8 @@ std::string AffixMgr::morphgen(const char* ts,
           if (!newword.empty()) {
             hentry* check = pHMgr->lookup(newword.c_str(), newword.size());  // XXX extra dic
             if (!check || !check->astr ||
-                !(TESTAFF(check->astr, forbiddenword, check->alen) ||
-                  TESTAFF(check->astr, ONLYUPCASEFLAG, check->alen))) {
+                !(has_flag(check, forbiddenword) ||
+                  has_flag(check, ONLYUPCASEFLAG))) {
               return newword;
             }
           }

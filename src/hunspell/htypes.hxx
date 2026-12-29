@@ -38,6 +38,8 @@
 #ifndef HTYPES_HXX_
 #define HTYPES_HXX_
 
+#include <algorithm>
+
 #define ROTATE_LEN 5
 
 #define ROTATE(v, q) \
@@ -77,5 +79,9 @@ struct hentry {
   char var;      // bit vector of H_OPT hentry options
   char word[1];  // variable-length word (8-bit or UTF-8 encoding)
 };
+
+inline bool has_flag(const hentry* entry, unsigned short flag) {
+  return std::binary_search(entry->astr, entry->astr + entry->alen, flag);
+}
 
 #endif

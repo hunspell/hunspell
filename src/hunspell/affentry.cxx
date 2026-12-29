@@ -217,7 +217,7 @@ inline int PfxEntry::test_condition(const std::string& s) {
 bool PfxEntry::applies_to(const struct hentry* he,
                           const FLAG needflag,
                           const TraceCtx* t) const {
-  bool ok = TESTAFF(he->astr, aflag, he->alen);
+  bool ok = has_flag(he, aflag);
   if (t)
     trace_test(*t, "pfx-aflag", pmyMgr, aflag, "dic", he->astr, he->alen,
                ok ? "pass" : "fail");
@@ -248,7 +248,7 @@ bool PfxEntry::applies_to(const struct hentry* he,
 
   // needflag
   if (needflag) {
-    bool in_dic = TESTAFF(he->astr, needflag, he->alen);
+    bool in_dic = has_flag(he, needflag);
     bool in_cont = contclass && TESTAFF(contclass, needflag, contclasslen);
     if (t) {
       if (in_cont && !in_dic)
@@ -739,7 +739,7 @@ bool SfxEntry::applies_to(const struct hentry* he,
                           const TraceCtx* t) const {
   // the suffix flag is either on the entry itself, or on a prefix that enables
   // this suffix
-  bool in_dic = TESTAFF(he->astr, aflag, he->alen);
+  bool in_dic = has_flag(he, aflag);
   bool in_prefix = ep && ep->getCont() &&
                    TESTAFF(ep->getCont(), aflag, ep->getContLen());
   if (t) {
@@ -756,7 +756,7 @@ bool SfxEntry::applies_to(const struct hentry* he,
   // the prefix and the suffix have to be allowed to meet
   if ((optflags & aeXPRODUCT) != 0) {
     FLAG pflag = ep ? ep->getFlag() : FLAG_NULL;
-    in_dic = ep && TESTAFF(he->astr, pflag, he->alen);
+    in_dic = ep && has_flag(he, pflag);
     bool in_cont = contclass && ep && TESTAFF(contclass, pflag, contclasslen);
     if (t) {
       if (in_cont && !in_dic)
@@ -784,7 +784,7 @@ bool SfxEntry::applies_to(const struct hentry* he,
 
   // check only in compound homonyms (bad flags)
   if (badflag) {
-    bool ok = !TESTAFF(he->astr, badflag, he->alen);
+    bool ok = !has_flag(he, badflag);
     if (t)
       trace_test(*t, "badflag", pmyMgr, badflag, "dic", he->astr, he->alen,
                  ok ? "pass" : "fail, the stem has a flag this context forbids");
@@ -794,7 +794,7 @@ bool SfxEntry::applies_to(const struct hentry* he,
 
   // handle required flag
   if (needflag) {
-    in_dic = TESTAFF(he->astr, needflag, he->alen);
+    in_dic = has_flag(he, needflag);
     bool in_cont = contclass && TESTAFF(contclass, needflag, contclasslen);
     if (t) {
       if (in_cont && !in_dic)
@@ -1080,10 +1080,10 @@ struct hentry* SfxEntry::get_next_homonym(struct hentry* he,
 
   while (he->next_homonym) {
     he = he->next_homonym;
-    if ((TESTAFF(he->astr, aflag, he->alen) ||
+    if ((has_flag(he, aflag) ||
          (ep && ep->getCont() &&
           TESTAFF(ep->getCont(), aflag, ep->getContLen()))) &&
-        ((optflags & aeXPRODUCT) == 0 || TESTAFF(he->astr, eFlag, he->alen) ||
+        ((optflags & aeXPRODUCT) == 0 || has_flag(he, eFlag) ||
          // handle conditional suffix
          ((contclass) && TESTAFF(contclass, eFlag, contclasslen))) &&
         // handle cont. class
@@ -1091,7 +1091,7 @@ struct hentry* SfxEntry::get_next_homonym(struct hentry* he,
          ((contclass) && TESTAFF(contclass, cclass, contclasslen))) &&
         // handle required flag
         ((!needflag) ||
-         (TESTAFF(he->astr, needflag, he->alen) ||
+         (has_flag(he, needflag) ||
           ((contclass) && TESTAFF(contclass, needflag, contclasslen)))))
       return he;
   }

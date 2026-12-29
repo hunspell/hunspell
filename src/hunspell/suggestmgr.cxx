@@ -1319,11 +1319,11 @@ void SuggestMgr::ngsuggest(std::vector<std::string>& wlst,
               !ph && (langnum != LANG_de) && !(hp->var & H_OPT_PHON)) ||
            // or it has one of the following special flags
            ((hp->astr) && (pAMgr) &&
-             (TESTAFF(hp->astr, forbiddenword, hp->alen) ||
-             TESTAFF(hp->astr, ONLYUPCASEFLAG, hp->alen) ||
-             TESTAFF(hp->astr, nosuggest, hp->alen) ||
-             TESTAFF(hp->astr, nongramsuggest, hp->alen) ||
-             TESTAFF(hp->astr, onlyincompound, hp->alen)))
+             (has_flag(hp, forbiddenword) ||
+             has_flag(hp, ONLYUPCASEFLAG) ||
+             has_flag(hp, nosuggest) ||
+             has_flag(hp, nongramsuggest) ||
+             has_flag(hp, onlyincompound)))
          )
         continue;
 
@@ -1793,8 +1793,8 @@ int SuggestMgr::checkword(const std::string& word,
         // (it's too slow to call suggest() here for all possible compound words)
         if (rv &&
             (!(rv2 = pAMgr->lookup(word.c_str(), word.size())) || !rv2->astr ||
-             !(TESTAFF(rv2->astr, pAMgr->get_forbiddenword(), rv2->alen) ||
-               TESTAFF(rv2->astr, pAMgr->get_nosuggest(), rv2->alen))))
+             !(has_flag(rv2, pAMgr->get_forbiddenword()) ||
+               has_flag(rv2, pAMgr->get_nosuggest()))))
           return 3;  // XXX obsolote categorisation + only ICONV needs affix
                      // flag check?
       }
@@ -1805,15 +1805,15 @@ int SuggestMgr::checkword(const std::string& word,
 
     if (rv) {
       if ((rv->astr) &&
-          (TESTAFF(rv->astr, pAMgr->get_forbiddenword(), rv->alen) ||
-           TESTAFF(rv->astr, pAMgr->get_nosuggest(), rv->alen) ||
-           TESTAFF(rv->astr, pAMgr->get_substandard(), rv->alen)))
+          (has_flag(rv, pAMgr->get_forbiddenword()) ||
+           has_flag(rv, pAMgr->get_nosuggest()) ||
+           has_flag(rv, pAMgr->get_substandard())))
         return 0;
       while (rv) {
         if (rv->astr &&
-            (TESTAFF(rv->astr, pAMgr->get_needaffix(), rv->alen) ||
-             TESTAFF(rv->astr, ONLYUPCASEFLAG, rv->alen) ||
-             TESTAFF(rv->astr, pAMgr->get_onlyincompound(), rv->alen))) {
+            (has_flag(rv, pAMgr->get_needaffix()) ||
+             has_flag(rv, ONLYUPCASEFLAG) ||
+             has_flag(rv, pAMgr->get_onlyincompound()))) {
           rv = rv->next_homonym;
         } else
           break;
@@ -1840,15 +1840,15 @@ int SuggestMgr::checkword(const std::string& word,
 
     // check forbidden words
     if ((rv) && (rv->astr) &&
-        (TESTAFF(rv->astr, pAMgr->get_forbiddenword(), rv->alen) ||
-         TESTAFF(rv->astr, ONLYUPCASEFLAG, rv->alen) ||
-         TESTAFF(rv->astr, pAMgr->get_nosuggest(), rv->alen) ||
-         TESTAFF(rv->astr, pAMgr->get_onlyincompound(), rv->alen)))
+        (has_flag(rv, pAMgr->get_forbiddenword()) ||
+         has_flag(rv, ONLYUPCASEFLAG) ||
+         has_flag(rv, pAMgr->get_nosuggest()) ||
+         has_flag(rv, pAMgr->get_onlyincompound())))
       return 0;
 
     if (rv) {  // XXX obsolote
       if ((pAMgr->get_compoundflag()) &&
-          TESTAFF(rv->astr, pAMgr->get_compoundflag(), rv->alen))
+          has_flag(rv, pAMgr->get_compoundflag()))
         return 2 + nosuffix;
       return 1;
     }
@@ -1860,8 +1860,8 @@ int SuggestMgr::check_forbidden(const std::string& word) {
   if (pAMgr) {
     struct hentry* rv = pAMgr->lookup(word.c_str(), word.size());
     if (rv && rv->astr &&
-        (TESTAFF(rv->astr, pAMgr->get_needaffix(), rv->alen) ||
-         TESTAFF(rv->astr, pAMgr->get_onlyincompound(), rv->alen)))
+        (has_flag(rv, pAMgr->get_needaffix()) ||
+         has_flag(rv, pAMgr->get_onlyincompound())))
       rv = nullptr;
     size_t len = word.size();
     AffixScratch scratch;
@@ -1869,7 +1869,7 @@ int SuggestMgr::check_forbidden(const std::string& word) {
       rv = pAMgr->suffix_check(word, 0, len, 0, nullptr, scratch, FLAG_NULL, FLAG_NULL, IN_CPD_NOT);  // prefix+suffix, suffix
     // check forbidden words
     if ((rv) && (rv->astr) &&
-        TESTAFF(rv->astr, pAMgr->get_forbiddenword(), rv->alen))
+        has_flag(rv, pAMgr->get_forbiddenword()))
       return 1;
   }
   return 0;
@@ -1897,9 +1897,9 @@ std::string SuggestMgr::suggest_morph(const std::string& in_w) {
 
   while (rv) {
     if ((!rv->astr) ||
-        !(TESTAFF(rv->astr, pAMgr->get_forbiddenword(), rv->alen) ||
-          TESTAFF(rv->astr, pAMgr->get_needaffix(), rv->alen) ||
-          TESTAFF(rv->astr, pAMgr->get_onlyincompound(), rv->alen))) {
+        !(has_flag(rv, pAMgr->get_forbiddenword()) ||
+          has_flag(rv, pAMgr->get_needaffix()) ||
+          has_flag(rv, pAMgr->get_onlyincompound()))) {
       append_morph_stem(result, rv, complexprefixes);
       if (HENTRY_DATA(rv)) {
         result.push_back(MSEP_FLD);

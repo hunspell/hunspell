@@ -472,7 +472,7 @@ hentry* HunspellImpl::spellsharps(std::string& base,
 
 int HunspellImpl::is_keepcase(const hentry* rv) {
   return pAMgr && rv->astr && pAMgr->get_keepcase() &&
-         TESTAFF(rv->astr, pAMgr->get_keepcase(), rv->alen);
+         has_flag(rv, pAMgr->get_keepcase());
 }
 
 /* insert a word to the beginning of the suggestion array */
@@ -752,7 +752,7 @@ bool HunspellImpl::spell_internal(const std::string& word, std::vector<std::stri
 
   if (rv) {
     if (pAMgr && pAMgr->get_warn() && rv->astr &&
-        TESTAFF(rv->astr, pAMgr->get_warn(), rv->alen)) {
+        has_flag(rv, pAMgr->get_warn())) {
       *info |= SPELL_WARN;
       if (pAMgr->get_forbidwarn())
         return false;
@@ -915,7 +915,7 @@ struct hentry* HunspellImpl::checkword(const std::string& w, int* info, std::str
 
     // check forbidden and onlyincompound words
     if ((he) && (he->astr) && (pAMgr) &&
-        TESTAFF(he->astr, pAMgr->get_forbiddenword(), he->alen)) {
+        has_flag(he, pAMgr->get_forbiddenword())) {
       if (t)
         trace(*t, "test forbidden flag=%s in=dic have=%s"
                   " -> fail, the word is forbidden",
@@ -926,7 +926,7 @@ struct hentry* HunspellImpl::checkword(const std::string& w, int* info, std::str
       // LANG_hu section: set dash information for suggestions
       if (langnum == LANG_hu) {
         if (pAMgr->get_compoundflag() &&
-            TESTAFF(he->astr, pAMgr->get_compoundflag(), he->alen)) {
+            has_flag(he, pAMgr->get_compoundflag())) {
           if (info)
             *info |= SPELL_COMPOUND;
         }
@@ -938,21 +938,21 @@ struct hentry* HunspellImpl::checkword(const std::string& w, int* info, std::str
     const struct hentry* first_he = he;
     while (he && (he->astr) && pAMgr &&
            ((pAMgr->get_needaffix() &&
-             TESTAFF(he->astr, pAMgr->get_needaffix(), he->alen)) ||
+             has_flag(he, pAMgr->get_needaffix())) ||
             (pAMgr->get_onlyincompound() &&
-             TESTAFF(he->astr, pAMgr->get_onlyincompound(), he->alen)) ||
+             has_flag(he, pAMgr->get_onlyincompound())) ||
             (info && (*info & SPELL_INITCAP) &&
-             TESTAFF(he->astr, ONLYUPCASEFLAG, he->alen)))) {
+             has_flag(he, ONLYUPCASEFLAG)))) {
       if (t) {
         // Name the branch that fired, in the order the condition tests them.
         const char* reason = "onlyupcase";
         FLAG flag = ONLYUPCASEFLAG;
         if (pAMgr->get_needaffix() &&
-            TESTAFF(he->astr, pAMgr->get_needaffix(), he->alen)) {
+            has_flag(he, pAMgr->get_needaffix())) {
           reason = "needaffix";
           flag = pAMgr->get_needaffix();
         } else if (pAMgr->get_onlyincompound() &&
-                   TESTAFF(he->astr, pAMgr->get_onlyincompound(), he->alen)) {
+                   has_flag(he, pAMgr->get_onlyincompound())) {
           reason = "onlyincompound";
           flag = pAMgr->get_onlyincompound();
         }
@@ -988,15 +988,15 @@ struct hentry* HunspellImpl::checkword(const std::string& w, int* info, std::str
     // check compound restriction and onlyupcase
     if (he && he->astr &&
         ((pAMgr->get_onlyincompound() &&
-          TESTAFF(he->astr, pAMgr->get_onlyincompound(), he->alen)) ||
+          has_flag(he, pAMgr->get_onlyincompound())) ||
          (info && (*info & SPELL_INITCAP) &&
-          TESTAFF(he->astr, ONLYUPCASEFLAG, he->alen)))) {
+          has_flag(he, ONLYUPCASEFLAG)))) {
       he = nullptr;
     }
 
     if (he) {
       if ((he->astr) && (pAMgr) &&
-          TESTAFF(he->astr, pAMgr->get_forbiddenword(), he->alen)) {
+          has_flag(he, pAMgr->get_forbiddenword())) {
         if (info)
           *info |= SPELL_FORBIDDEN;
         return nullptr;
@@ -1090,9 +1090,9 @@ const struct hentry* HunspellImpl::sug_entry(const std::string& sug) {
   clean_ignore(word, sug);
   for (const auto& mgr : m_HMgrs) {
     const struct hentry* he = mgr->lookup(word.c_str(), word.size());
-    while (he && he->astr && (TESTAFF(he->astr, pAMgr->get_needaffix(), he->alen) ||
-                              TESTAFF(he->astr, pAMgr->get_onlyincompound(), he->alen) ||
-                              TESTAFF(he->astr, pAMgr->get_forbiddenword(), he->alen)))
+    while (he && he->astr && (has_flag(he, pAMgr->get_needaffix()) ||
+                              has_flag(he, pAMgr->get_onlyincompound()) ||
+                              has_flag(he, pAMgr->get_forbiddenword())))
       he = he->next_homonym;
     if (he)
       return he;
