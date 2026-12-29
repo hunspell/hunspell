@@ -535,7 +535,7 @@ std::string PfxEntry::check_morph(const std::string& word,
 
       if ((opts & aeXPRODUCT) && (in_compound != IN_CPD_BEGIN)) {
         std::string st = pmyMgr->suffix_check_morph(tmpword, 0, tmpl, aeXPRODUCT, this,
-                                                    scratch, FLAG_NULL, needflag);
+                                                    scratch, FLAG_NULL, needflag, in_compound);
         if (!st.empty()) {
           result.append(st);
         }
