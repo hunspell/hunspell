@@ -117,7 +117,7 @@ struct AffixScratch {
   // the compound whose last word is being looked up by its affixes, or null
   // when a stem does not have to complete a COMPOUNDRULE
   struct CpdRule {
-    hentry** words;
+    hentry** rule_words;
     short word_index;
     short maxwordnum;
     // the stems that complete no rule after these words
@@ -341,16 +341,16 @@ class AffixMgr {
                    SfxEntry* s1,
                    PfxEntry* p2,
                    SfxEntry* s2);
-  int matches_compound_rule(hentry*** words,
+  int matches_compound_rule(hentry*** rule_words,
                             short word_index,
                             short maxwordnum,
                             hentry* rv,
-                            hentry** rwords,
+                            hentry** rule_words_buffer,
                             char all);
   bool completes_cpdrule(hentry* he, AffixScratch& scratch);
   struct hentry* cpdrule_affix_check(const std::string& word,
                                      size_t start,
-                                     hentry** words,
+                                     hentry** rule_words,
                                      short word_index,
                                      short maxwordnum,
                                      AffixScratch& scratch);
@@ -362,8 +362,8 @@ class AffixMgr {
                                 int numsyllable,
                                 short maxwordnum,
                                 short word_index,
-                                hentry** words,
-                                hentry** rwords,
+                                hentry** rule_words,
+                                hentry** rule_words_buffer,
                                 char hu_mov_rule,
                                 char is_sug,
                                 int* info,
@@ -374,8 +374,8 @@ class AffixMgr {
                            int numsyllable,
                            short maxwordnum,
                            short word_index,
-                           hentry** words,
-                           hentry** rwords,
+                           hentry** rule_words,
+                           hentry** rule_words_buffer,
                            char hu_mov_rule,
                            std::string& result,
                            const std::string* partresult,
