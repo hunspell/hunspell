@@ -4,7 +4,7 @@ SUBDIRS = suggestiontest
 
 AM_CPPFLAGS = -I$(top_srcdir)/src/hunspell -I$(top_builddir)/src/hunspell $(HUNSPELL_STATIC_DEFINE)
 
-check_PROGRAMS = gh1032 gh1058 gh1155 gh1174 gh1055 gh616_api ngsuggest_add
+check_PROGRAMS = gh1032 gh1058 gh1155 gh1174 gh1055 gh616_api ngsuggest_add affix_order
 gh1032_SOURCES = gh1032.cxx
 gh1032_LDADD = $(top_builddir)/src/hunspell/libhunspell-1.7.la
 gh1058_SOURCES = gh1058.cxx
@@ -19,6 +19,8 @@ gh1174_SOURCES = gh1174.cxx
 gh1174_LDADD = $(top_builddir)/src/hunspell/libhunspell-1.7.la
 ngsuggest_add_SOURCES = ngsuggest_add.cxx
 ngsuggest_add_LDADD = $(top_builddir)/src/hunspell/libhunspell-1.7.la
+affix_order_SOURCES = affix_order.cxx
+affix_order_LDADD = $(top_builddir)/src/hunspell/libhunspell-1.7.la
 
 TEST_EXTENSIONS = .dic
 AM_TESTS_ENVIRONMENT = export HUNSPELL=$(top_builddir)/src/tools/hunspell; \
@@ -176,6 +178,7 @@ pfxdot.dic \
 gh749.dic \
 gh1122.dic \
 gh353.dic \
+affix_order.test \
 gh1032.test \
 gh1058.test \
 gh1155.test \
@@ -830,6 +833,8 @@ iconv_break_overflow.wrong \
 compound_wnum_overflow.aff \
 compound_wnum_overflow.dic \
 compound_wnum_overflow.test \
+affix_order.cxx \
+affix_order.test \
 gh1032.cxx \
 gh1032.aff \
 gh1032.dic \
