@@ -200,6 +200,7 @@ private:
   std::string from_greek_chars(const std::vector<w_char>& chars) const;
   void greek_final_sigma(std::string& u8, std::vector<w_char>& u16) const;
   void greek_mkallcap(std::string& word, std::chrono::steady_clock::time_point suggest_start);
+  std::vector<std::string> greek_caps_forms(const std::string& word);
   hentry* spell_greek_caps(const std::string& word, int* info, std::string* root,
                            std::chrono::steady_clock::time_point suggest_start);
   void insert_sug(std::vector<std::string>& slst, const std::string& word);
@@ -518,14 +519,12 @@ void HunspellImpl::greek_final_sigma(std::string& u8, std::vector<w_char>& u16) 
     u16 = std::move(chars);
 }
 
-// check the accented forms of a Greek word written in all capitals
-hentry* HunspellImpl::spell_greek_caps(const std::string& word,
-                                       int* info,
-                                       std::string* root,
-                                       std::chrono::steady_clock::time_point suggest_start) {
+// forms with a final sigma or an accent that a Greek word in all capitals can stand for
+std::vector<std::string> HunspellImpl::greek_caps_forms(const std::string& word) {
+  std::vector<std::string> forms;
   std::vector<w_char> chars;
   if (!greek_chars(word, chars))
-    return nullptr;
+    return forms;
 
   std::string small(word);
   std::vector<w_char> small_utf;
@@ -536,49 +535,53 @@ hentry* HunspellImpl::spell_greek_caps(const std::string& word,
   greek_final_sigma(small, small_utf);
   greek_chars(small, chars);
 
-  auto check = [&](const std::vector<w_char>& form) -> hentry* {
-    std::string candidate(from_greek_chars(form));
-    for (int i = 0; i < 2; ++i) {
-      if (i == 1)
-        mkinitcap(candidate);
-      hentry* rv = checkword(candidate, info, root, suggest_start);
-      if (rv && !is_keepcase(rv))
-        return rv;
-      *info &= ~SPELL_FORBIDDEN;
-    }
-    return nullptr;
-  };
+  std::vector<std::string> small_forms;
+  if (small != unchanged)
+    small_forms.push_back(small);
 
-  if (small != unchanged) {
-    if (hentry* rv = check(chars))
-      return rv;
+  if (std::none_of(chars.begin(), chars.end(), [](w_char c) { return is_greek_accented(c); })) {
+    // the accent is on one of the last three syllables
+    int syllables = 0;
+    bool vowel = false;
+    for (size_t i = chars.size(); i-- > 0;) {
+      const unsigned short accented = greek_add_accent(chars[i]);
+      if (!accented) {
+        vowel = false;
+        continue;
+      }
+      if (!vowel && ++syllables > 3)
+        break;
+      vowel = true;
+
+      std::vector<w_char> form(chars);
+      form[i] = to_w_char(accented);
+      small_forms.push_back(from_greek_chars(form));
+      // ΑΫΛΟΣ -> άυλος
+      if (i + 1 < form.size() && (form[i + 1] == to_w_char(0x03CA) || form[i + 1] == to_w_char(0x03CB))) {
+        form[i + 1] = to_w_char(form[i + 1] == to_w_char(0x03CA) ? 0x03B9 : 0x03C5);
+        small_forms.push_back(from_greek_chars(form));
+      }
+    }
   }
-  if (std::any_of(chars.begin(), chars.end(), [](w_char c) { return is_greek_accented(c); }))
-    return nullptr;
 
-  // the accent is on one of the last three syllables
-  int syllables = 0;
-  bool vowel = false;
-  for (size_t i = chars.size(); i-- > 0;) {
-    const unsigned short accented = greek_add_accent(chars[i]);
-    if (!accented) {
-      vowel = false;
-      continue;
-    }
-    if (!vowel && ++syllables > 3)
-      break;
-    vowel = true;
+  for (auto& form : small_forms) {
+    forms.push_back(form);
+    mkinitcap(form);
+    forms.push_back(form);
+  }
+  return forms;
+}
 
-    std::vector<w_char> form(chars);
-    form[i] = to_w_char(accented);
-    if (hentry* rv = check(form))
+// check the accented forms of a Greek word written in all capitals
+hentry* HunspellImpl::spell_greek_caps(const std::string& word,
+                                       int* info,
+                                       std::string* root,
+                                       std::chrono::steady_clock::time_point suggest_start) {
+  for (const auto& form : greek_caps_forms(word)) {
+    hentry* rv = checkword(form, info, root, suggest_start);
+    if (rv && !is_keepcase(rv))
       return rv;
-    // ΑΫΛΟΣ -> άυλος
-    if (i + 1 < form.size() && (form[i + 1] == to_w_char(0x03CA) || form[i + 1] == to_w_char(0x03CB))) {
-      form[i + 1] = to_w_char(form[i + 1] == to_w_char(0x03CA) ? 0x03B9 : 0x03C5);
-      if (hentry* rv = check(form))
-        return rv;
-    }
+    *info &= ~SPELL_FORBIDDEN;
   }
   return nullptr;
 }
