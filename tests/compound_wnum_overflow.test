@@ -6,7 +6,7 @@ LIBTOOL="${LIBTOOL:-$DIR/../libtool}"
 # This test verifies the fix for word_index overflow in compound_check.
 # A 127-char word ending in '-' with LANG hu triggers the moving rule
 # path which can cause word_index to grow past maxwordnum (100) due to 
-# wordnum resets during recursion.
+# word_count resets during recursion.
 
 # Test word: 126 'a's + '-'  
 word="aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa-"

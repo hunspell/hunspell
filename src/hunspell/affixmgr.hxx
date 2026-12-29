@@ -358,7 +358,7 @@ class AffixMgr {
   inline int candidate_check(const std::string& word, AffixScratch& scratch);
   void setcminmax(size_t* cmin, size_t* cmax, const char* word, size_t len);
   struct hentry* compound_check(const std::string& word,
-                                short wordnum,
+                                short word_count,
                                 int numsyllable,
                                 short maxwordnum,
                                 short word_index,
@@ -370,7 +370,7 @@ class AffixMgr {
                                 AffixScratch& scratch);
 
   int compound_check_morph(const std::string& word,
-                           short wordnum,
+                           short word_count,
                            int numsyllable,
                            short maxwordnum,
                            short word_index,

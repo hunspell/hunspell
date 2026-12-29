@@ -1677,7 +1677,7 @@ void AffixMgr::setcminmax(size_t* cmin, size_t* cmax, const char* word, size_t l
 // check if compound word is correctly spelled
 // hu_mov_rule = spec. Hungarian rule (XXX)
 struct hentry* AffixMgr::compound_check(const std::string& word,
-                                        short wordnum,
+                                        short word_count,
                                         int numsyllable,
                                         short maxwordnum,
                                         short word_index,
@@ -1688,7 +1688,7 @@ struct hentry* AffixMgr::compound_check(const std::string& word,
                                         int* info,
                                         AffixScratch& scratch) {
   int oldnumsyllable, oldnumsyllable2;
-  short oldwordnum, oldwordnum2;
+  short old_word_count, old_word_count2;
   hentry *rv = nullptr, *rv_first;
   std::string st;
   char ch = '\0', affixed;
@@ -1748,7 +1748,7 @@ struct hentry* AffixMgr::compound_check(const std::string& word,
     do {  // onlycpdrule loop
 
       oldnumsyllable = numsyllable;
-      oldwordnum = wordnum;
+      old_word_count = word_count;
       checked_prefix = 0;
 
       do {  // simplified checkcompoundpattern loop
@@ -1851,12 +1851,12 @@ struct hentry* AffixMgr::compound_check(const std::string& word,
                ((needaffix && has_flag(rv, needaffix)) ||
                 !((compoundflag && !words && !onlycpdrule &&
                    has_flag(rv, compoundflag)) ||
-                  (compoundbegin && !wordnum && !onlycpdrule &&
+                  (compoundbegin && !word_count && !onlycpdrule &&
                    has_flag(rv, compoundbegin)) ||
-                  (compoundmiddle && wordnum && !words && !onlycpdrule &&
+                  (compoundmiddle && word_count && !words && !onlycpdrule &&
                    has_flag(rv, compoundmiddle)) ||
                   (!defcpdtable.empty() && onlycpdrule &&
-                   ((!words && !wordnum &&
+                   ((!words && !word_count &&
                      matches_compound_rule(&words, word_index, maxwordnum, rv, rwords, 0)) ||
                     (words &&
                      matches_compound_rule(&words, word_index, maxwordnum, rv, rwords, 0))))) ||
@@ -1887,12 +1887,12 @@ struct hentry* AffixMgr::compound_check(const std::string& word,
           }
 
           if (rv ||
-              (((wordnum == 0) && compoundbegin &&
+              (((word_count == 0) && compoundbegin &&
                 ((rv = suffix_check(st, 0, i, 0, nullptr, scratch, FLAG_NULL, compoundbegin, hu_mov_rule ? IN_CPD_OTHER : IN_CPD_BEGIN)) ||
                  (compoundmoresuffixes && (rv = suffix_check_twosfx(st, 0, i, 0, nullptr, scratch,
                                                                     compoundbegin))) ||  // twofold suffixes + compound
                  (rv = prefix_check(st, 0, i, hu_mov_rule ? IN_CPD_OTHER : IN_CPD_BEGIN, scratch, compoundbegin)))) ||
-               ((wordnum > 0) && compoundmiddle &&
+               ((word_count > 0) && compoundmiddle &&
                 ((rv = suffix_check(st, 0, i, 0, nullptr, scratch, FLAG_NULL, compoundmiddle, hu_mov_rule ? IN_CPD_OTHER : IN_CPD_BEGIN)) ||
                  (compoundmoresuffixes && (rv = suffix_check_twosfx(st, 0, i, 0, nullptr, scratch,
                                                                     compoundmiddle))) ||  // twofold suffixes + compound
@@ -1928,7 +1928,7 @@ struct hentry* AffixMgr::compound_check(const std::string& word,
         }
 
         // check compoundmiddle flag in suffix and prefix
-        if ((rv) && !checked_prefix && (wordnum == 0) && compoundmiddle &&
+        if ((rv) && !checked_prefix && (word_count == 0) && compoundmiddle &&
             !hu_mov_rule &&
             ((pfx && pfx->getCont() &&
               pfx->has_cont_flag(compoundmiddle)) ||
@@ -1948,16 +1948,16 @@ struct hentry* AffixMgr::compound_check(const std::string& word,
         // increment word number, if the second root has a compoundroot flag
         if ((rv) && compoundroot &&
             (has_flag(rv, compoundroot))) {
-          wordnum++;
+          word_count++;
         }
 
         // first word is acceptable in compound words?
         if (((rv) &&
              (checked_prefix || (words && words[word_index]) ||
               (compoundflag && has_flag(rv, compoundflag)) ||
-              ((oldwordnum == 0) && compoundbegin &&
+              ((old_word_count == 0) && compoundbegin &&
                has_flag(rv, compoundbegin)) ||
-              ((oldwordnum > 0) && compoundmiddle &&
+              ((old_word_count > 0) && compoundmiddle &&
                has_flag(rv, compoundmiddle))
 
               // LANG_hu section: spec. Hungarian rule
@@ -1994,7 +1994,7 @@ struct hentry* AffixMgr::compound_check(const std::string& word,
             // + 1 word, if syllable number of the prefix > 1 (hungarian
             // convention)
             if (pfx && (get_syllable(pfx->getKey()) > 1))
-              wordnum++;
+              word_count++;
           }
           // END of LANG_hu section
 
@@ -2053,7 +2053,7 @@ struct hentry* AffixMgr::compound_check(const std::string& word,
               return rv_first;
 
             oldnumsyllable2 = numsyllable;
-            oldwordnum2 = wordnum;
+            old_word_count2 = word_count;
 
             // LANG_hu section: spec. Hungarian rule, XXX hardwired dictionary
             // code
@@ -2067,7 +2067,7 @@ struct hentry* AffixMgr::compound_check(const std::string& word,
             // increment word number, if the second root has a compoundroot flag
             if ((rv) && (compoundroot) &&
                 (has_flag(rv, compoundroot))) {
-              wordnum++;
+              word_count++;
             }
 
             // check forbiddenwords
@@ -2086,7 +2086,7 @@ struct hentry* AffixMgr::compound_check(const std::string& word,
             if ((rv) &&
                 ((compoundflag && has_flag(rv, compoundflag)) ||
                  (compoundend && has_flag(rv, compoundend))) &&
-                (((cpdwordmax == -1) || (wordnum + 1 < cpdwordmax)) ||
+                (((cpdwordmax == -1) || (word_count + 1 < cpdwordmax)) ||
                  ((cpdmaxsyllable != 0) &&
                   (numsyllable + get_syllable(std::string(HENTRY_WORD(rv), rv->blen)) <=
                    cpdmaxsyllable))) &&
@@ -2108,7 +2108,7 @@ struct hentry* AffixMgr::compound_check(const std::string& word,
             }
 
             numsyllable = oldnumsyllable2;
-            wordnum = oldwordnum2;
+            word_count = old_word_count2;
 
             // perhaps second word has prefix or/and suffix
             sfx = nullptr;
@@ -2188,7 +2188,7 @@ struct hentry* AffixMgr::compound_check(const std::string& word,
               // + 1 word, if syllable number of the prefix > 1 (hungarian
               // convention)
               if (pfx && (get_syllable(pfx->getKey()) > 1))
-                wordnum++;
+                word_count++;
 
               // increment syllable num, if last word has a SYLLABLENUM flag
               // and the suffix is beginning `s'
@@ -2215,14 +2215,14 @@ struct hentry* AffixMgr::compound_check(const std::string& word,
             // increment word number, if the second word has a compoundroot flag
             if ((rv) && (compoundroot) &&
                 (has_flag(rv, compoundroot))) {
-              wordnum++;
+              word_count++;
             }
             // second word is acceptable, as a word with prefix or/and suffix?
             // hungarian conventions: compounding is acceptable,
             // when compound forms consist 2 word, otherwise
             // the syllable number of root words is 6, or lesser.
             if ((rv) &&
-                (((cpdwordmax == -1) || (wordnum + 1 < cpdwordmax)) ||
+                (((cpdwordmax == -1) || (word_count + 1 < cpdwordmax)) ||
                  ((cpdmaxsyllable != 0) && (numsyllable <= cpdmaxsyllable))) &&
                 ((!checkcompounddup || (rv != rv_first)))) {
               // forbid compound word, if it is a non-compound word with typical
@@ -2234,12 +2234,12 @@ struct hentry* AffixMgr::compound_check(const std::string& word,
             }
 
             numsyllable = oldnumsyllable2;
-            wordnum = oldwordnum2;
+            word_count = old_word_count2;
 
             // perhaps second word is a compound word (recursive call)
             // (only if SPELL_COMPOUND_2 is not set and maxwordnum is not exceeded)
-            if ((!info || !(*info & SPELL_COMPOUND_2)) && wordnum + 2 < maxwordnum && word_index + 1 < maxwordnum) {
-              rv = compound_check(st.substr(i), wordnum + 1,
+            if ((!info || !(*info & SPELL_COMPOUND_2)) && word_count + 2 < maxwordnum && word_index + 1 < maxwordnum) {
+              rv = compound_check(st.substr(i), word_count + 1,
                                   numsyllable, maxwordnum, word_index + 1, words, rwords, 0,
                                   is_sug, info, scratch);
 
@@ -2312,7 +2312,7 @@ struct hentry* AffixMgr::compound_check(const std::string& word,
                scpd <= checkcpdtable.size());  // end of simplifiedcpd loop
 
       scpd = 0;
-      wordnum = oldwordnum;
+      word_count = old_word_count;
       numsyllable = oldnumsyllable;
 
       if (soldi != 0) {
@@ -2325,7 +2325,7 @@ struct hentry* AffixMgr::compound_check(const std::string& word,
       } else
         st[i] = ch;
 
-    } while (!defcpdtable.empty() && oldwordnum == 0 &&
+    } while (!defcpdtable.empty() && old_word_count == 0 &&
              onlycpdrule++ < 1);  // end of onlycpd loop
   }
 
@@ -2335,7 +2335,7 @@ struct hentry* AffixMgr::compound_check(const std::string& word,
 // check if compound word is correctly spelled
 // hu_mov_rule = spec. Hungarian rule (XXX)
 int AffixMgr::compound_check_morph(const std::string& word,
-                                   short wordnum,
+                                   short word_count,
                                    int numsyllable,
                                    short maxwordnum,
                                    short word_index,
@@ -2346,7 +2346,7 @@ int AffixMgr::compound_check_morph(const std::string& word,
                                    const std::string* partresult,
                                    AffixScratch& scratch) {
   int oldnumsyllable, oldnumsyllable2;
-  short oldwordnum, oldwordnum2;
+  short old_word_count, old_word_count2;
   hentry *rv = nullptr, *rv_first;
   std::string st, presult;
   char ch, affixed = 0;
@@ -2404,7 +2404,7 @@ int AffixMgr::compound_check_morph(const std::string& word,
         return 0;
 
       oldnumsyllable = numsyllable;
-      oldwordnum = wordnum;
+      old_word_count = word_count;
       checked_prefix = 0;
 
       if (i >= st.size())
@@ -2437,12 +2437,12 @@ int AffixMgr::compound_check_morph(const std::string& word,
              ((needaffix && has_flag(rv, needaffix)) ||
               !((compoundflag && !words && !onlycpdrule &&
                  has_flag(rv, compoundflag)) ||
-                (compoundbegin && !wordnum && !onlycpdrule &&
+                (compoundbegin && !word_count && !onlycpdrule &&
                  has_flag(rv, compoundbegin)) ||
-                (compoundmiddle && wordnum && !words && !onlycpdrule &&
+                (compoundmiddle && word_count && !words && !onlycpdrule &&
                  has_flag(rv, compoundmiddle)) ||
                 (!defcpdtable.empty() && onlycpdrule &&
-                 ((!words && !wordnum &&
+                 ((!words && !word_count &&
                    matches_compound_rule(&words, word_index, maxwordnum, rv, rwords, 0)) ||
                   (words &&
                    matches_compound_rule(&words, word_index, maxwordnum, rv, rwords, 0))))))) {
@@ -2483,12 +2483,12 @@ int AffixMgr::compound_check_morph(const std::string& word,
         }
 
         if (rv ||
-            (((wordnum == 0) && compoundbegin &&
+            (((word_count == 0) && compoundbegin &&
               ((rv = suffix_check(st, 0, i, 0, nullptr, scratch, FLAG_NULL, compoundbegin, hu_mov_rule ? IN_CPD_OTHER : IN_CPD_BEGIN)) ||
                (compoundmoresuffixes && (rv = suffix_check_twosfx(st, 0, i, 0, nullptr, scratch,
                                                                   compoundbegin))) ||  // twofold suffix+compound
                (rv = prefix_check(st, 0, i, hu_mov_rule ? IN_CPD_OTHER : IN_CPD_BEGIN, scratch, compoundbegin)))) ||
-             ((wordnum > 0) && compoundmiddle &&
+             ((word_count > 0) && compoundmiddle &&
               ((rv = suffix_check(st, 0, i, 0, nullptr, scratch, FLAG_NULL, compoundmiddle, hu_mov_rule ? IN_CPD_OTHER : IN_CPD_BEGIN)) ||
                (compoundmoresuffixes && (rv = suffix_check_twosfx(st, 0, i, 0, nullptr, scratch,
                                                                   compoundmiddle))) ||  // twofold suffix+compound
@@ -2497,9 +2497,9 @@ int AffixMgr::compound_check_morph(const std::string& word,
           if (compoundflag)
             p = affix_check_morph(st, 0, i, scratch, compoundflag);
           if (p.empty()) {
-            if ((wordnum == 0) && compoundbegin) {
+            if ((word_count == 0) && compoundbegin) {
               p = affix_check_morph(st, 0, i, scratch, compoundbegin);
-            } else if ((wordnum > 0) && compoundmiddle) {
+            } else if ((word_count > 0) && compoundmiddle) {
               p = affix_check_morph(st, 0, i, scratch, compoundmiddle);
             }
           }
@@ -2543,7 +2543,7 @@ int AffixMgr::compound_check_morph(const std::string& word,
       }
 
       // check compoundmiddle flag in suffix and prefix
-      if ((rv) && !checked_prefix && (wordnum == 0) && compoundmiddle &&
+      if ((rv) && !checked_prefix && (word_count == 0) && compoundmiddle &&
           !hu_mov_rule &&
           ((pfx && pfx->getCont() &&
             pfx->has_cont_flag(compoundmiddle)) ||
@@ -2562,14 +2562,14 @@ int AffixMgr::compound_check_morph(const std::string& word,
       // increment word number, if the second root has a compoundroot flag
       if ((rv) && (compoundroot) &&
           (has_flag(rv, compoundroot))) {
-        wordnum++;
+        word_count++;
       }
 
       // first word is acceptable in compound words?
       if (((rv) &&
            (checked_prefix || (words && words[word_index]) || (compoundflag && has_flag(rv, compoundflag)) ||
-            ((oldwordnum == 0) && compoundbegin && has_flag(rv, compoundbegin)) ||
-            ((oldwordnum > 0) && compoundmiddle && has_flag(rv, compoundmiddle))
+            ((old_word_count == 0) && compoundbegin && has_flag(rv, compoundbegin)) ||
+            ((old_word_count > 0) && compoundmiddle && has_flag(rv, compoundmiddle))
             // LANG_hu section: spec. Hungarian rule
             || ((langnum == LANG_hu) &&  // hu_mov_rule
                 hu_mov_rule &&
@@ -2599,7 +2599,7 @@ int AffixMgr::compound_check_morph(const std::string& word,
           // + 1 word, if syllable number of the prefix > 1 (hungarian
           // convention)
           if (pfx && (get_syllable(pfx->getKey()) > 1))
-            wordnum++;
+            word_count++;
         }
         // END of LANG_hu section
 
@@ -2637,7 +2637,7 @@ int AffixMgr::compound_check_morph(const std::string& word,
         }
 
         oldnumsyllable2 = numsyllable;
-        oldwordnum2 = wordnum;
+        old_word_count2 = word_count;
 
         // LANG_hu section: spec. Hungarian rule
         if ((rv) && (langnum == LANG_hu) &&
@@ -2649,7 +2649,7 @@ int AffixMgr::compound_check_morph(const std::string& word,
         // increment word number, if the second root has a compoundroot flag
         if ((rv) && (compoundroot) &&
             (has_flag(rv, compoundroot))) {
-          wordnum++;
+          word_count++;
         }
 
         // check forbiddenwords
@@ -2657,7 +2657,7 @@ int AffixMgr::compound_check_morph(const std::string& word,
             (has_flag(rv, forbiddenword) ||
              has_flag(rv, ONLYUPCASEFLAG))) {
           st[i] = ch;
-          wordnum = oldwordnum;
+          word_count = old_word_count;
           numsyllable = oldnumsyllable;
           continue;
         }
@@ -2669,7 +2669,7 @@ int AffixMgr::compound_check_morph(const std::string& word,
         if ((rv) &&
             ((compoundflag && has_flag(rv, compoundflag)) ||
              (compoundend && has_flag(rv, compoundend))) &&
-            (((cpdwordmax == -1) || (wordnum + 1 < cpdwordmax)) ||
+            (((cpdwordmax == -1) || (word_count + 1 < cpdwordmax)) ||
              ((cpdmaxsyllable != 0) &&
               (numsyllable + get_syllable(std::string(HENTRY_WORD(rv), rv->blen)) <=
                cpdmaxsyllable))) &&
@@ -2699,7 +2699,7 @@ int AffixMgr::compound_check_morph(const std::string& word,
         }
 
         numsyllable = oldnumsyllable2;
-        wordnum = oldwordnum2;
+        word_count = old_word_count2;
 
         // perhaps second word has prefix or/and suffix
         sfx = nullptr;
@@ -2753,7 +2753,7 @@ int AffixMgr::compound_check_morph(const std::string& word,
              has_flag(rv, ONLYUPCASEFLAG)) &&
             (!has_flag(rv, needaffix))) {
           st[i] = ch;
-          wordnum = oldwordnum;
+          word_count = old_word_count;
           numsyllable = oldnumsyllable;
           continue;
         }
@@ -2775,7 +2775,7 @@ int AffixMgr::compound_check_morph(const std::string& word,
           // + 1 word, if syllable number of the prefix > 1 (hungarian
           // convention)
           if (pfx && (get_syllable(pfx->getKey()) > 1))
-            wordnum++;
+            word_count++;
 
           // increment syllable num, if last word has a SYLLABLENUM flag
           // and the suffix is beginning `s'
@@ -2802,14 +2802,14 @@ int AffixMgr::compound_check_morph(const std::string& word,
         // increment word number, if the second word has a compoundroot flag
         if ((rv) && (compoundroot) &&
             (has_flag(rv, compoundroot))) {
-          wordnum++;
+          word_count++;
         }
         // second word is acceptable, as a word with prefix or/and suffix?
         // hungarian conventions: compounding is acceptable,
         // when compound forms consist 2 word, otherwise
         // the syllable number of root words is 6, or lesser.
         if ((rv) &&
-            (((cpdwordmax == -1) || (wordnum + 1 < cpdwordmax)) ||
+            (((cpdwordmax == -1) || (word_count + 1 < cpdwordmax)) ||
              ((cpdmaxsyllable != 0) && (numsyllable <= cpdmaxsyllable))) &&
             ((!checkcompounddup || (rv != rv_first)))) {
           std::string m;
@@ -2832,11 +2832,11 @@ int AffixMgr::compound_check_morph(const std::string& word,
         }
 
         numsyllable = oldnumsyllable2;
-        wordnum = oldwordnum2;
+        word_count = old_word_count2;
 
         // perhaps second word is a compound word (recursive call)
-        if ((wordnum + 2 < maxwordnum) && (word_index + 1 < maxwordnum) && (ok == 0)) {
-          compound_check_morph(word.substr(i), wordnum + 1,
+        if ((word_count + 2 < maxwordnum) && (word_index + 1 < maxwordnum) && (ok == 0)) {
+          compound_check_morph(word.substr(i), word_count + 1,
                                numsyllable, maxwordnum, word_index + 1, words, rwords, 0,
                                result, &presult, scratch);
         } else {
@@ -2844,10 +2844,10 @@ int AffixMgr::compound_check_morph(const std::string& word,
         }
       }
       st[i] = ch;
-      wordnum = oldwordnum;
+      word_count = old_word_count;
       numsyllable = oldnumsyllable;
 
-    } while (!defcpdtable.empty() && oldwordnum == 0 &&
+    } while (!defcpdtable.empty() && old_word_count == 0 &&
              onlycpdrule++ < 1);  // end of onlycpd loop
   }
   return 0;
