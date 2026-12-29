@@ -202,6 +202,9 @@ LIBHUNSPELL_DLL_EXPORTED int unicodeisalpha(unsigned short c);
 
 LIBHUNSPELL_DLL_EXPORTED const struct cs_info* get_current_cs(const std::string& es);
 
+// map to lower case and remove non alphanumeric chars
+std::string normalize_encoding(const std::string& encoding);
+
 // get language identifiers of language codes
 LIBHUNSPELL_DLL_EXPORTED int get_lang_num(const std::string& lang);
 

@@ -156,6 +156,7 @@ private:
   const struct cs_info* csconv;
   int langnum;
   int utf8;
+  bool iso8859_7;
   int complexprefixes;
   std::vector<std::string> wordbreak;
 
@@ -233,6 +234,7 @@ HunspellImpl::HunspellImpl(const char* affpath, const char* dpath, const char* k
   encoding = pAMgr->get_encoding();
   langnum = pAMgr->get_langnum();
   utf8 = pAMgr->get_utf8();
+  iso8859_7 = !utf8 && normalize_encoding(encoding) == "iso88597";
   if (!utf8)
     csconv = get_current_cs(encoding);
   complexprefixes = pAMgr->get_complexprefixes();
@@ -485,9 +487,7 @@ bool HunspellImpl::greek_chars(const std::string& word, std::vector<w_char>& cha
   if (utf8) {
     u8_u16(chars, word);
   } else {
-    static const std::string iso("8859-7");
-    if (encoding.size() < iso.size() ||
-        encoding.compare(encoding.size() - iso.size(), iso.size(), iso) != 0)
+    if (!iso8859_7)
       return false;
     for (const char i : word) {
       const unsigned char c = i;

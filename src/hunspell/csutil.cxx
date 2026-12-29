@@ -2274,41 +2274,16 @@ const struct enc_entry encds[] = {
     {"isciidevanagari", iscii_devanagari_tbl}  // ISCII-DEVANAGARI
 };
 
-/* map to lower case and remove non alphanumeric chars */
-static void toAsciiLowerAndRemoveNonAlphanumeric(const char* pName,
-                                                 char* pBuf) {
-  while (*pName) {
-    /* A-Z */
-    if ((*pName >= 0x41) && (*pName <= 0x5A)) {
-      *pBuf = (*pName) + 0x20; /* toAsciiLower */
-      pBuf++;
-    }
-    /* a-z, 0-9 */
-    else if (((*pName >= 0x61) && (*pName <= 0x7A)) ||
-             ((*pName >= 0x30) && (*pName <= 0x39))) {
-      *pBuf = *pName;
-      pBuf++;
-    }
-
-    pName++;
-  }
-
-  *pBuf = '\0';
-}
-
 const struct cs_info* get_current_cs(const std::string& es) {
-  char* normalized_encoding = new char[es.size() + 1];
-  toAsciiLowerAndRemoveNonAlphanumeric(es.c_str(), normalized_encoding);
+  const std::string normalized_encoding = normalize_encoding(es);
 
   const struct cs_info* ccs = nullptr;
   for (const auto& encd : encds) {
-    if (strcmp(normalized_encoding, encd.enc_name) == 0) {
+    if (normalized_encoding == encd.enc_name) {
       ccs = encd.cs_table;
       break;
     }
   }
-
-  delete[] normalized_encoding;
 
   if (!ccs) {
     HUNSPELL_WARNING(stderr,
@@ -2324,6 +2299,17 @@ const struct cs_info* get_current_cs(const std::string& es) {
   return moz_hunspell_GetCurrentCS(es.c_str());
 }
 #endif
+
+std::string normalize_encoding(const std::string& encoding) {
+  std::string name;
+  for (const char c : encoding) {
+    if (c >= 'A' && c <= 'Z')
+      name.push_back(c - 'A' + 'a');
+    else if ((c >= 'a' && c <= 'z') || (c >= '0' && c <= '9'))
+      name.push_back(c);
+  }
+  return name;
+}
 
 // primitive isalpha() replacement for tokenization
 std::string get_casechars(const char* enc) {
