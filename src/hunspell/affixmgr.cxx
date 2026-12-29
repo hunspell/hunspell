@@ -302,7 +302,7 @@ AffixMgr::~AffixMgr() {
 void AffixMgr::finishFileMgr(FileMgr* afflst) {
   delete afflst;
 
-  // convert affix trees to sorted list
+  // sort the affix entries
   process_pfx_tree_to_list();
   process_sfx_tree_to_list();
 }
@@ -754,7 +754,7 @@ int AffixMgr::parse_file(const char* affpath, const char* key) {
   }
 
   finishFileMgr(afflst);
-  // affix trees are sorted now
+  // affix entries are sorted now
 
   // now we can speed up performance greatly taking advantage of the
   // relationship between the affixes and the idea of "subsets".
@@ -815,10 +815,7 @@ int AffixMgr::build_pfxtree(PfxEntry* pfxptr) {
   }
 
   // now handle the normal case: collect the entries in a list for now,
-  // process_pfx_tree_to_list() sorts them once the file is read.  Inserting
-  // each entry into a binary tree here degenerates to a quadratic walk when
-  // the affix strings arrive in (or near) sorted order, which an .aff file
-  // with many rules sharing an append string easily produces.
+  // process_pfx_tree_to_list() sorts them once the file is read
   ep->setNextEQ(nullptr);
   ep->setNextNE(nullptr);
 
@@ -859,10 +856,7 @@ int AffixMgr::build_sfxtree(SfxEntry* sfxptr) {
   }
 
   // now handle the normal case: collect the entries in a list for now,
-  // process_sfx_tree_to_list() sorts them once the file is read.  Inserting
-  // each entry into a binary tree here degenerates to a quadratic walk when
-  // the affix strings arrive in (or near) sorted order, which an .aff file
-  // with many rules sharing an append string easily produces.
+  // process_sfx_tree_to_list() sorts them once the file is read
   ep->setNextEQ(nullptr);
   ep->setNextNE(nullptr);
 
@@ -875,7 +869,7 @@ int AffixMgr::build_sfxtree(SfxEntry* sfxptr) {
 namespace {
   // Entries were collected by prepending, so the list is in reverse file
   // order.  A stable sort by key therefore keeps entries with equal keys in
-  // reverse file order, which is the order the old binary tree produced.
+  // reverse file order.
   template <typename T> T* sort_entries(T* head) {
     std::vector<T*> entries;
     for (T* ptr = head; ptr != nullptr; ptr = ptr->getNext())
