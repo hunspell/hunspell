@@ -794,7 +794,6 @@ int AffixMgr::parse_file(const char* affpath, const char* key) {
 
 int AffixMgr::build_pfxtree(PfxEntry* pfxptr) {
   PfxEntry* ptr;
-  PfxEntry* pptr;
   PfxEntry* ep = pfxptr;
 
   // get the right starting points
@@ -815,38 +814,17 @@ int AffixMgr::build_pfxtree(PfxEntry* pfxptr) {
     return 0;
   }
 
-  // now handle the normal case
+  // now handle the normal case: collect the entries in a list for now,
+  // process_pfx_tree_to_list() sorts them once the file is read.  Inserting
+  // each entry into a binary tree here degenerates to a quadratic walk when
+  // the affix strings arrive in (or near) sorted order, which an .aff file
+  // with many rules sharing an append string easily produces.
   ep->setNextEQ(nullptr);
   ep->setNextNE(nullptr);
 
   unsigned char sp = *((const unsigned char*)key);
-  ptr = pStart[sp];
-
-  // handle the first insert
-  if (!ptr) {
-    pStart[sp] = ep;
-    return 0;
-  }
-
-  // otherwise use binary tree insertion so that a sorted
-  // list can easily be generated later
-  pptr = nullptr;
-  for (;;) {
-    pptr = ptr;
-    if (strcmp(ep->getKey(), ptr->getKey()) <= 0) {
-      ptr = ptr->getNextEQ();
-      if (!ptr) {
-        pptr->setNextEQ(ep);
-        break;
-      }
-    } else {
-      ptr = ptr->getNextNE();
-      if (!ptr) {
-        pptr->setNextNE(ep);
-        break;
-      }
-    }
-  }
+  ep->setNext(pStart[sp]);
+  pStart[sp] = ep;
   return 0;
 }
 
@@ -858,7 +836,6 @@ int AffixMgr::build_sfxtree(SfxEntry* sfxptr) {
   sfxptr->initReverseWord();
 
   SfxEntry* ptr;
-  SfxEntry* pptr;
   SfxEntry* ep = sfxptr;
 
   /* get the right starting point */
@@ -881,55 +858,33 @@ int AffixMgr::build_sfxtree(SfxEntry* sfxptr) {
     return 0;
   }
 
-  // now handle the normal case
+  // now handle the normal case: collect the entries in a list for now,
+  // process_sfx_tree_to_list() sorts them once the file is read.  Inserting
+  // each entry into a binary tree here degenerates to a quadratic walk when
+  // the affix strings arrive in (or near) sorted order, which an .aff file
+  // with many rules sharing an append string easily produces.
   ep->setNextEQ(nullptr);
   ep->setNextNE(nullptr);
 
   unsigned char sp = *((const unsigned char*)key);
-  ptr = sStart[sp];
-
-  // handle the first insert
-  if (!ptr) {
-    sStart[sp] = ep;
-    return 0;
-  }
-
-  // otherwise use binary tree insertion so that a sorted
-  // list can easily be generated later
-  pptr = nullptr;
-  for (;;) {
-    pptr = ptr;
-    if (strcmp(ep->getKey(), ptr->getKey()) <= 0) {
-      ptr = ptr->getNextEQ();
-      if (!ptr) {
-        pptr->setNextEQ(ep);
-        break;
-      }
-    } else {
-      ptr = ptr->getNextNE();
-      if (!ptr) {
-        pptr->setNextNE(ep);
-        break;
-      }
-    }
-  }
+  ep->setNext(sStart[sp]);
+  sStart[sp] = ep;
   return 0;
 }
 
 namespace {
-  // the tree can be as deep as it has entries, so the walk keeps its path in a vector
-  template <typename T> T* link_in_order(T* ptr, T* nptr) {
-    std::vector<T*> path;
-    while (ptr || !path.empty()) {
-      for (; ptr; ptr = ptr->getNextNE())
-        path.push_back(ptr);
-      ptr = path.back();
-      path.pop_back();
-      ptr->setNext(nptr);
-      nptr = ptr;
-      ptr = ptr->getNextEQ();
-    }
-    return nptr;
+  // Entries were collected by prepending, so the list is in reverse file
+  // order.  A stable sort by key therefore keeps entries with equal keys in
+  // reverse file order, which is the order the old binary tree produced.
+  template <typename T> T* sort_entries(T* head) {
+    std::vector<T*> entries;
+    for (T* ptr = head; ptr != nullptr; ptr = ptr->getNext())
+      entries.push_back(ptr);
+    std::stable_sort(entries.begin(), entries.end(),
+                     [](T* a, T* b) { return strcmp(a->getKey(), b->getKey()) < 0; });
+    for (size_t i = 0; i < entries.size(); i++)
+      entries[i]->setNext(i + 1 < entries.size() ? entries[i + 1] : nullptr);
+    return entries.empty() ? nullptr : entries[0];
   }
 
   // Set NextEQ/NextNE for one sorted bucket.  NextNE of an entry is the
@@ -972,28 +927,18 @@ namespace {
   }
 }
 
-// convert from binary tree to sorted list
+// convert the collected entries to a sorted list
 int AffixMgr::process_pfx_tree_to_list() {
-  for (int i = 1; i < SETSIZE; i++) {
-    pStart[i] = process_pfx_in_order(pStart[i], nullptr);
-  }
+  for (int i = 1; i < SETSIZE; i++)
+    pStart[i] = sort_entries(pStart[i]);
   return 0;
 }
 
-PfxEntry* AffixMgr::process_pfx_in_order(PfxEntry* ptr, PfxEntry* nptr) {
-  return link_in_order(ptr, nptr);
-}
-
-// convert from binary tree to sorted list
+// convert the collected entries to a sorted list
 int AffixMgr::process_sfx_tree_to_list() {
-  for (int i = 1; i < SETSIZE; i++) {
-    sStart[i] = process_sfx_in_order(sStart[i], nullptr);
-  }
+  for (int i = 1; i < SETSIZE; i++)
+    sStart[i] = sort_entries(sStart[i]);
   return 0;
-}
-
-SfxEntry* AffixMgr::process_sfx_in_order(SfxEntry* ptr, SfxEntry* nptr) {
-  return link_in_order(ptr, nptr);
 }
 
 // reinitialize the PfxEntry links NextEQ and NextNE to speed searching

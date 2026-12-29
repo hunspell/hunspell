@@ -446,8 +446,6 @@ class AffixMgr {
   int build_sfxtree(SfxEntry* sfxptr);
   int process_pfx_order();
   int process_sfx_order();
-  PfxEntry* process_pfx_in_order(PfxEntry* ptr, PfxEntry* nptr);
-  SfxEntry* process_sfx_in_order(SfxEntry* ptr, SfxEntry* nptr);
   int process_pfx_tree_to_list();
   int process_sfx_tree_to_list();
   int redundant_condition(char, const std::string& strip, const std::string& cond, int);
