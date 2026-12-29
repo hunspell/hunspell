@@ -7,14 +7,14 @@ stem(gan) = ga
 analyze(seoga) =  pa:seo st:seo pa:ga st:ga
 stem(seoga) = seoga
 > seogan
-analyze(seogan) =  pa:seo st:seo
-stem(seogan) = seo
+analyze(seogan) =  pa:seo st:seo pa:gan st:ga fl:C
+stem(seogan) = seoga
 > seomin
-analyze(seomin) =  pa:seo st:seo
-stem(seomin) = seo
+analyze(seomin) =  pa:seo st:seo pa:min st:mi fl:C
+stem(seomin) = seomi
 > seoundo
-analyze(seoundo) =  pa:seo st:seo
-stem(seoundo) = seo
+analyze(seoundo) =  pa:seo st:seo pa:undo un st:do fl:P
+stem(seoundo) = seodo
 > seovirs
-analyze(seovirs) =  pa:seo st:seo
-stem(seovirs) = seo
+analyze(seovirs) =  pa:seo st:seo pa:virs st:vi fl:R fl:T
+stem(seovirs) = seovi

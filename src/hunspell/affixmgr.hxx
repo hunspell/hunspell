@@ -354,6 +354,11 @@ class AffixMgr {
                                      short word_index,
                                      short maxwordnum,
                                      AffixScratch& scratch);
+  std::string cpdrule_affix_check_morph(const std::string& word,
+                                        size_t start,
+                                        hentry** rule_words,
+                                        short word_index,
+                                        short maxwordnum);
   int cpdcase_check(const std::string& word, size_t len);
   inline int candidate_check(const std::string& word, AffixScratch& scratch);
   void setcminmax(size_t* cmin, size_t* cmax, const char* word, size_t len);

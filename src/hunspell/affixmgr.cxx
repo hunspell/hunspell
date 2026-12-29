@@ -1602,6 +1602,20 @@ struct hentry* AffixMgr::cpdrule_affix_check(const std::string& word,
   return rv;
 }
 
+// The analyses of the last word of a COMPOUNDRULE compound by its affixes, only for the stems that
+// complete a rule.
+std::string AffixMgr::cpdrule_affix_check_morph(const std::string& word,
+                                                size_t start,
+                                                hentry** rule_words,
+                                                short word_index,
+                                                short maxwordnum) {
+  AffixScratch::CpdRule cpdrule = {rule_words, word_index, maxwordnum, {}};
+  // second_suffix_morph is not keyed by the rule, so these results get a scratch of their own
+  AffixScratch scratch;
+  scratch.cpdrule = &cpdrule;
+  return affix_check_morph(word, start, word.size() - start, scratch, FLAG_NULL, IN_CPD_END);
+}
+
 inline int AffixMgr::candidate_check(const std::string& word, AffixScratch& scratch) {
 
   struct hentry* rv = lookup(word.c_str(), word.size());
@@ -2705,20 +2719,25 @@ int AffixMgr::compound_check_morph(const std::string& word,
           if (stem) {
             std::string m;
             if (compoundflag)
-              m = affix_check_morph(word, i, word.size() - i, scratch, compoundflag);
-            if (m.empty() && compoundend) {
-              m = affix_check_morph(word, i, word.size() - i, scratch, compoundend);
-            }
+              m = affix_check_morph(word, i, word.size() - i, scratch, compoundflag, IN_CPD_END);
+            if (m.empty() && compoundend)
+              m = affix_check_morph(word, i, word.size() - i, scratch, compoundend, IN_CPD_END);
+            if (m.empty())
+              m = cpdrule_affix_check_morph(word, i, rule_words, word_index + 1, maxwordnum);
             result.append(presult);
             if (!m.empty()) {
               result.push_back(MSEP_FLD);
               result.append(MORPH_PART);
               result.append(word, i, word.size());
               line_uniq_app(m, MSEP_REC);
+              if (m[0] != MSEP_FLD)
+                result.push_back(MSEP_FLD);
               result.append(m);
             }
             result.push_back(MSEP_REC);
             ok = 1;
+            // this analysis is complete, so skip the checks for COMPOUNDFLAG and COMPOUNDEND
+            stem = nullptr;
           }
         }
 
@@ -3198,7 +3217,7 @@ std::string AffixMgr::suffix_check_morph(const std::string& word,
         } else
           debugflag(result, se->getFlag());
         result.push_back(MSEP_REC);
-        rv = se->get_next_homonym(rv, sfxopts, ppfx, cclass, needflag);
+        rv = se->get_next_homonym(rv, sfxopts, ppfx, cclass, needflag, scratch);
       }
     }
     se = se->getNext();
@@ -3238,7 +3257,7 @@ std::string AffixMgr::suffix_check_morph(const std::string& word,
         } else
           debugflag(result, sptr->getFlag());
         result.push_back(MSEP_REC);
-        rv = sptr->get_next_homonym(rv, sfxopts, ppfx, cclass, needflag);
+        rv = sptr->get_next_homonym(rv, sfxopts, ppfx, cclass, needflag, scratch);
       }
       sptr = sptr->getNextEQ();
     } else {

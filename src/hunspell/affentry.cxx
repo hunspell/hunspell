@@ -505,7 +505,7 @@ std::string PfxEntry::check_morph(const std::string& word,
       struct hentry* he;  // hash entry of root word or NULL
       if ((he = pmyMgr->lookup(tmpword.c_str(), tmpword.size())) != nullptr) {
         do {
-          if (applies_to(he, needflag, nullptr)) {
+          if (applies_to(he, needflag, nullptr) && pmyMgr->completes_cpdrule(he, scratch)) {
             if (morphcode) {
               result.push_back(MSEP_FLD);
               result.append(morphcode);
@@ -1074,7 +1074,8 @@ struct hentry* SfxEntry::get_next_homonym(struct hentry* he,
                                           int optflags,
                                           PfxEntry* ppfx,
                                           const FLAG cclass,
-                                          const FLAG needflag) {
+                                          const FLAG needflag,
+                                          AffixScratch& scratch) {
   PfxEntry* ep = ppfx;
   FLAG eFlag = ep ? ep->getFlag() : FLAG_NULL;
 
@@ -1092,7 +1093,8 @@ struct hentry* SfxEntry::get_next_homonym(struct hentry* he,
         // handle required flag
         ((!needflag) ||
          (has_flag(he, needflag) ||
-          ((contclass) && has_cont_flag(needflag)))))
+          ((contclass) && has_cont_flag(needflag)))) &&
+        pmyMgr->completes_cpdrule(he, scratch))
       return he;
   }
   return nullptr;

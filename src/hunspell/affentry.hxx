@@ -215,7 +215,8 @@ class SfxEntry : public AffEntry {
                                   int optflags,
                                   PfxEntry* ppfx,
                                   const FLAG cclass,
-                                  const FLAG needflag);
+                                  const FLAG needflag,
+                                  AffixScratch& scratch);
 
   FLAG getFlag() { return aflag; }
   const char* getKey() { return rappnd.c_str(); }
