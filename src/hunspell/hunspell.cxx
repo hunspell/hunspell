@@ -417,13 +417,6 @@ void HunspellImpl::cleanword(std::string& dest,
 
 // Greek is written without accents in all capitals: άνθρωπος -> ΑΝΘΡΩΠΟΣ
 
-static w_char to_w_char(unsigned short c) {
-  w_char w;
-  w.l = (unsigned char)(c & 0xff);
-  w.h = (unsigned char)(c >> 8);
-  return w;
-}
-
 struct greek_accent {
   unsigned short plain;
   unsigned short accented;

@@ -192,6 +192,13 @@ struct cs_info {
   unsigned char cupper;
 };
 
+inline w_char to_w_char(unsigned short u) {
+  w_char c;
+  c.h = (unsigned char)(u >> 8);
+  c.l = (unsigned char)(u & 0xff);
+  return c;
+}
+
 LIBHUNSPELL_DLL_EXPORTED unsigned short unicodetoupper(unsigned short c,
                                                        int langnum);
 LIBHUNSPELL_DLL_EXPORTED w_char upper_utf(w_char u, int langnum);

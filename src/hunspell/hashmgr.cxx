@@ -78,9 +78,6 @@
 #include <limits>
 #include <sstream>
 #include <type_traits>
-#if __cplusplus >= 202002L || (defined(_MSVC_LANG) && _MSVC_LANG >= 202002L)
-#include <bit>
-#endif
 
 #include "hashmgr.hxx"
 #include "csutil.hxx"
@@ -1045,22 +1042,7 @@ std::string HashMgr::encode_flag(unsigned short f) const {
   } else if (flag_mode == FLAG_NUM) {
     ch = std::to_string(f);
   } else if (flag_mode == FLAG_UNI) {
-
-#if defined(_WIN32) || (defined(__BYTE_ORDER__) && (__BYTE_ORDER__==__ORDER_LITTLE_ENDIAN__))  || defined(__LITTLE_ENDIAN__)
-
-#if (__cplusplus >= 202002L || (defined(_MSVC_LANG) && _MSVC_LANG >= 202002L)) && defined __cpp_lib_bit_cast && __cpp_lib_bit_cast >= 201806L
-    auto wc = std::bit_cast<w_char>(f);
-#else
-    w_char wc;
-    memcpy(&wc, &f, sizeof(unsigned short));
-#endif
-
-#else
-    w_char wc;
-    wc.h = (unsigned char)(f >> 8);
-    wc.l = (unsigned char)(f & 0xff);
-#endif
-    const std::vector<w_char> w = { wc };
+    const std::vector<w_char> w = { to_w_char(f) };
     u16_u8(ch, w);
   } else {
     ch.push_back((unsigned char)(f));

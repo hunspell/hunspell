@@ -1458,8 +1458,7 @@ void SuggestMgr::ngsuggest(std::vector<std::string>& wlst,
     if (utf8) {
       w_mw = w_word;
       for (int k = sp; k < n; k += 4) {
-        w_mw[k].l = '*';
-        w_mw[k].h = 0;
+        w_mw[k] = to_w_char('*');
       }
 
       if (low) {

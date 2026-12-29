@@ -77,9 +77,6 @@
 #include <iterator>
 #include <sstream>
 #include <unordered_set>
-#if __cplusplus >= 202002L || (defined(_MSVC_LANG) && _MSVC_LANG >= 202002L)
-#include <bit>
-#endif
 
 #include "csutil.hxx"
 #include "atypes.hxx"
@@ -219,15 +216,13 @@ int u8_u16(std::vector<w_char>& dest, const std::string& src, bool only_convert_
       HUNSPELL_WARNING(stderr,
                        "This UTF-8 encoding can't convert to UTF-16:\n%s\n",
                        src.c_str());
-      out->h = 0xff;
-      out->l = 0xfd;
+      *out = to_w_char(0xfffd);
       ++out;
       dest.resize(out - dest.begin());
       return -1;
     }
 
-    out->h = static_cast<unsigned char>(cp >> 8);
-    out->l = static_cast<unsigned char>(cp);
+    *out = to_w_char(cp);
     ++out;
     if (only_convert_first_letter)
       break;
@@ -535,51 +530,11 @@ unsigned char ccase(const struct cs_info* csconv, int nIndex) {
 }
 
 w_char upper_utf(w_char u, int langnum) {
-
-#if defined(_WIN32) || (defined(__BYTE_ORDER__) && (__BYTE_ORDER__==__ORDER_LITTLE_ENDIAN__))  || defined(__LITTLE_ENDIAN__)
-
-//with these optimizations, msvc can optimize this function to one jmp instruction
-//but g++ remains in five instructions
-//maybe use inline asm for g++?
-
-#if (__cplusplus >= 202002L || (defined(_MSVC_LANG) && _MSVC_LANG >= 202002L)) && defined __cpp_lib_bit_cast && __cpp_lib_bit_cast >= 201806L
-  return std::bit_cast<w_char>(unicodetoupper((unsigned short)u, langnum));
-#else
-  const auto us = unicodetoupper((unsigned short)u, langnum);
-  memcpy(&u, &us, sizeof(unsigned short));
-  return u;
-#endif
-
-#else
-  const auto us = unicodetoupper((unsigned short)u, langnum);
-  u.h = (unsigned char)(us >> 8);
-  u.l = (unsigned char)(us & 0xff);
-  return u;
-#endif
+  return to_w_char(unicodetoupper((unsigned short)u, langnum));
 }
 
 w_char lower_utf(w_char u, int langnum) {
-
-#if defined(_WIN32) || (defined(__BYTE_ORDER__) && (__BYTE_ORDER__==__ORDER_LITTLE_ENDIAN__))  || defined(__LITTLE_ENDIAN__)
-
-//with these optimizations, msvc can optimize this function to one jmp instruction
-//but g++ remains in five instructions
-//maybe use inline asm for g++?
-
-#if (__cplusplus >= 202002L || (defined(_MSVC_LANG) && _MSVC_LANG >= 202002L)) && defined __cpp_lib_bit_cast && __cpp_lib_bit_cast >= 201806L
-  return std::bit_cast<w_char>(unicodetolower((unsigned short)u, langnum));
-#else
-  const auto us = unicodetolower((unsigned short)u, langnum);
-  memcpy(&u, &us, sizeof(unsigned short));
-  return u;
-#endif
-
-#else
-  const auto us = unicodetolower((unsigned short)u, langnum);
-  u.h = (unsigned char)(us >> 8);
-  u.l = (unsigned char)(us & 0xff);
-  return u;
-#endif
+  return to_w_char(unicodetolower((unsigned short)u, langnum));
 }
 
 // convert std::string to all caps
