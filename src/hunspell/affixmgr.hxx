@@ -344,7 +344,7 @@ class AffixMgr {
   int matches_compound_rule(hentry*** rule_words,
                             short word_index,
                             short maxwordnum,
-                            hentry* rv,
+                            hentry* stem,
                             hentry** rule_words_buffer,
                             char all);
   bool completes_cpdrule(hentry* he, AffixScratch& scratch);
