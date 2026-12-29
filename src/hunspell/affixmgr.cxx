@@ -2704,7 +2704,7 @@ int AffixMgr::compound_check_morph(const std::string& word,
         sfxflag = FLAG_NULL;
 
         if (compoundflag && !onlycpdrule)
-          stem = affix_check(word, i, word.size() - i, scratch, compoundflag);
+          stem = affix_check(word, i, word.size() - i, scratch, compoundflag, IN_CPD_END);
         else
           stem = nullptr;
 

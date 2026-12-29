@@ -1,6 +1,7 @@
-5
+6
 huis/SB	po:noun
 deur/PE	po:noun
 tuin/PEO	po:noun
 koop/VTE	po:noun
 koop/V	po:verb
+huur/VTA	po:noun

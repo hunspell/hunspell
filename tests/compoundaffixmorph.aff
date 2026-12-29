@@ -1,4 +1,5 @@
 # morphological analysis of compound words whose parts carry affixes
+COMPOUNDFLAG A
 COMPOUNDBEGIN B
 COMPOUNDEND E
 COMPOUNDPERMITFLAG C

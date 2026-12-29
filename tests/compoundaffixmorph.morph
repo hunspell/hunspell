@@ -22,3 +22,6 @@ stem(huisverkoop) = huiskoop
 > huisverkoops
 analyze(huisverkoops) =  pa:huis st:huis po:noun pa:verkoops  fl:V st:koop po:noun fl:T
 stem(huisverkoops) = huiskoop
+> huisverhuurs
+analyze(huisverhuurs) =  pa:huis st:huis po:noun pa:verhuurs  fl:V st:huur po:noun fl:T
+stem(huisverhuurs) = huishuur
