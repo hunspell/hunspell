@@ -118,7 +118,7 @@ struct AffixScratch {
   // when a stem does not have to complete a COMPOUNDRULE
   struct CpdRule {
     hentry** words;
-    short wnum;
+    short word_index;
     short maxwordnum;
     // the stems that complete no rule after these words
     std::unordered_set<const hentry*> refused;
@@ -342,7 +342,7 @@ class AffixMgr {
                    PfxEntry* p2,
                    SfxEntry* s2);
   int matches_compound_rule(hentry*** words,
-                            short wnum,
+                            short word_index,
                             short maxwordnum,
                             hentry* rv,
                             hentry** rwords,
@@ -351,7 +351,7 @@ class AffixMgr {
   struct hentry* cpdrule_affix_check(const std::string& word,
                                      size_t start,
                                      hentry** words,
-                                     short wnum,
+                                     short word_index,
                                      short maxwordnum,
                                      AffixScratch& scratch);
   int cpdcase_check(const std::string& word, size_t len);
@@ -361,7 +361,7 @@ class AffixMgr {
                                 short wordnum,
                                 int numsyllable,
                                 short maxwordnum,
-                                short wnum,
+                                short word_index,
                                 hentry** words,
                                 hentry** rwords,
                                 char hu_mov_rule,
@@ -373,7 +373,7 @@ class AffixMgr {
                            short wordnum,
                            int numsyllable,
                            short maxwordnum,
-                           short wnum,
+                           short word_index,
                            hentry** words,
                            hentry** rwords,
                            char hu_mov_rule,
