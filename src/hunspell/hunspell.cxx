@@ -594,16 +594,27 @@ hentry* HunspellImpl::spell_greek_caps(const std::string& word,
   return nullptr;
 }
 
-// write a capitalized suggestion without accents, if that form is good
+// write each word of a capitalized suggestion without accents, if that form is good
 void HunspellImpl::greek_mkallcap(std::string& word, std::chrono::steady_clock::time_point suggest_start) {
   std::vector<w_char> chars;
   if (!greek_chars(word, chars))
     return;
   greek_strip_accents(chars);
   std::string plain(from_greek_chars(chars));
+  if (plain == word)
+    return;
   std::vector<std::string> candidate_stack;
-  if (plain != word && spell(plain, candidate_stack, nullptr, nullptr, suggest_start))
+  if (spell(plain, candidate_stack, nullptr, nullptr, suggest_start)) {
     word = std::move(plain);
+    return;
+  }
+  const size_t space = word.find(' ');
+  if (space == std::string::npos)
+    return;
+  std::string first(word, 0, space), rest(word, space + 1);
+  greek_mkallcap(first, suggest_start);
+  greek_mkallcap(rest, suggest_start);
+  word = first + ' ' + rest;
 }
 
 void HunspellImpl::mkallcap(std::string& u8) {
