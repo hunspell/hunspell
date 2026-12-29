@@ -1315,12 +1315,8 @@ std::string lower_first_char(const std::string& token, const char* ioenc, int la
   std::string utf8str = chenc(token, ioenc, "UTF-8");
   std::vector<w_char> u;
   u8_u16(u, utf8str);
-  if (!u.empty()) {
-    unsigned short idx = (u[0].h << 8) + u[0].l;
-    idx = unicodetolower(idx, langnum);
-    u[0].h = (unsigned char)(idx >> 8);
-    u[0].l = (unsigned char)(idx & 0x00FF);
-  }
+  if (!u.empty())
+    u[0] = lower_utf(u[0], langnum);
   std::string scratch;
   u16_u8(scratch, u);
   return chenc(scratch, "UTF-8", ioenc);
