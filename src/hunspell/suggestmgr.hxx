@@ -83,6 +83,7 @@
 #define NGRAM_LOWERING (1 << 2)
 #define NGRAM_WEIGHTED (1 << 3)
 
+#include <climits>
 #include <memory>
 
 #include "atypes.hxx"
@@ -180,7 +181,8 @@ class SuggestMgr {
                      int depth,
                      int& info);
   int ngram(int n, const std::vector<w_char>& su1,
-            const std::vector<w_char>& su2, int opt);
+            const std::vector<w_char>& su2, int opt,
+            int floor = INT_MIN);
   int ngram(int n, const std::string& s1, const std::string& s2, int opt);
   int mystrlen(const char* word);
   int leftcommonsubstring(const std::vector<w_char>& su1,

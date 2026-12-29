@@ -68,6 +68,7 @@
  * SUCH DAMAGE.
  */
 
+#include <algorithm>
 #include <cstdlib>
 #include <cstring>
 #include <cstdint>
@@ -1346,6 +1347,9 @@ void SuggestMgr::ngsuggest(std::vector<std::string>& wlst,
          )
         continue;
 
+      // a score up to this one makes no difference below
+      const int floor = ph ? std::min(scores[lp], 2) : scores[lp];
+
       if (utf8) {
         u8_u16(w_f, HENTRY_WORD(hp));
 
@@ -1354,7 +1358,7 @@ void SuggestMgr::ngsuggest(std::vector<std::string>& wlst,
           // lowering dictionary word
           mkallsmall_utf(w_f, langnum);
         }
-        sc = ngram(3, w_word, w_f, NGRAM_LONGER_WORSE) + leftcommon;
+        sc = ngram(3, w_word, w_f, NGRAM_LONGER_WORSE, floor - leftcommon) + leftcommon;
       } else {
         f.assign(HENTRY_WORD(hp));
 
@@ -2107,11 +2111,32 @@ static bool pair_equal(const w_char* query, const w_char* candidate) {
   return query_pair == candidate_pair;
 }
 
+// how much ngram() takes off the score for the length difference
+static int length_penalty(int l1, int l2, int opt) {
+  int diff = 0;
+  if (opt & NGRAM_LONGER_WORSE)
+    diff = (l2 - l1) - 2;
+  if (opt & NGRAM_ANY_MISMATCH)
+    diff = abs(l2 - l1) - 2;
+  return (diff > 0) ? diff : 0;
+}
+
+// An n-gram can only match where the two shorter n-grams it is made of match, so
+// if there are "matches" of one length, then there is at least one less of the next length.
+// Returns the most that the next "lengths" lengths can add to the score.
+static int max_longer_ngrams(int matches, int lengths) {
+  int sum = 0;
+  for (; lengths > 0 && matches > 1; lengths--)
+    sum += --matches;
+  return sum;
+}
+
 // generate an n-gram score comparing s1 and s2, UTF16 version
 int SuggestMgr::ngram(int n,
                       const std::vector<w_char>& su1,
                       const std::vector<w_char>& su2,
-                      int opt) {
+                      int opt,
+                      int floor) {
   // the score arithmetic is signed; a word here is the input or a dictionary word, at most
   // 65535 bytes (the limit of hentry::blen)
   int nscore = 0, ns, l1 = static_cast<int>(su1.size()), l2 = static_cast<int>(su2.size());
@@ -2119,6 +2144,7 @@ int SuggestMgr::ngram(int n,
   if (l2 == 0)
     return 0;
   const int weighted = (opt & NGRAM_WEIGHTED) ? 1 : 0;
+  const int penalty = length_penalty(l1, l2, opt);
   for (int j = 1; j <= n; j++) {
     ns = 0;
     if (j == 1) {
@@ -2159,15 +2185,11 @@ int SuggestMgr::ngram(int n,
     nscore = nscore + ns;
     if (ns < 2 && !weighted)
       break;
+    if (!weighted && nscore + max_longer_ngrams(ns, n - j) - penalty <= floor)
+      break;
   }
 
-  ns = 0;
-  if (opt & NGRAM_LONGER_WORSE)
-    ns = (l2 - l1) - 2;
-  if (opt & NGRAM_ANY_MISMATCH)
-    ns = abs(l2 - l1) - 2;
-  ns = (nscore - ((ns > 0) ? ns : 0));
-  return ns;
+  return nscore - penalty;
 }
 
 // generate an n-gram score comparing s1 and s2, non-UTF16 version
