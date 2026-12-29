@@ -1207,6 +1207,17 @@ namespace
   };
 }
 
+// how many dictionary entries ngsuggest() asks for in advance
+static constexpr size_t PREFETCH_DISTANCE = 8;
+
+static inline void prefetch(const void* p) {
+#if defined(__GNUC__) || defined(__clang__)
+  __builtin_prefetch(p);
+#else
+  (void)p;
+#endif
+}
+
 // generate a set of suggestions for very poorly spelled words
 void SuggestMgr::ngsuggest(std::vector<std::string>& wlst,
                           const char* w,
@@ -1302,7 +1313,15 @@ void SuggestMgr::ngsuggest(std::vector<std::string>& wlst,
   std::vector<w_char> w_f;
 
   for (const auto& i : rHMgr) {
-    for (struct hentry* hp : i->get_hashtable_entries()) {
+    const std::vector<struct hentry*>& entries = i->get_hashtable_entries();
+    for (size_t e = 0, count = entries.size(); e < count; ++e) {
+      struct hentry* hp = entries[e];
+      // The entries are scattered in memory, in the order of their hash, so most of the time here
+      // would be spent waiting for them. Ask for the entry first, then for the flags it points to.
+      if (e + 2 * PREFETCH_DISTANCE < count) {
+        prefetch(entries[e + 2 * PREFETCH_DISTANCE]);
+        prefetch(entries[e + PREFETCH_DISTANCE]->astr);
+      }
       // skip exceptions
       if (
            // skip it, if the word length different by 5 or
