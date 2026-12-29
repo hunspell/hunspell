@@ -200,8 +200,8 @@ private:
   std::string from_greek_chars(const std::vector<w_char>& chars) const;
   void greek_final_sigma(std::string& u8, std::vector<w_char>& u16) const;
   void greek_mkallcap(std::string& word, std::chrono::steady_clock::time_point suggest_start);
-  std::vector<std::string> greek_caps_forms(const std::string& word);
-  hentry* spell_greek_caps(const std::string& word, int* info, std::string* root,
+  std::vector<std::string> greek_caps_forms(const std::string& word, bool abbv);
+  hentry* spell_greek_caps(const std::string& word, bool abbv, int* info, std::string* root,
                            std::chrono::steady_clock::time_point suggest_start);
   void insert_sug(std::vector<std::string>& slst, const std::string& word);
   void cat_result(std::string& result, const std::string& st);
@@ -520,7 +520,7 @@ void HunspellImpl::greek_final_sigma(std::string& u8, std::vector<w_char>& u16) 
 }
 
 // forms with a final sigma or an accent that a Greek word in all capitals can stand for
-std::vector<std::string> HunspellImpl::greek_caps_forms(const std::string& word) {
+std::vector<std::string> HunspellImpl::greek_caps_forms(const std::string& word, bool abbv) {
   std::vector<std::string> forms;
   std::vector<w_char> chars;
   if (!greek_chars(word, chars))
@@ -566,19 +566,24 @@ std::vector<std::string> HunspellImpl::greek_caps_forms(const std::string& word)
 
   for (auto& form : small_forms) {
     forms.push_back(form);
+    if (abbv)
+      forms.push_back(form + '.');
     mkinitcap(form);
     forms.push_back(form);
+    if (abbv)
+      forms.push_back(form + '.');
   }
   return forms;
 }
 
 // check the accented forms of a Greek word written in all capitals
 hentry* HunspellImpl::spell_greek_caps(const std::string& word,
+                                       bool abbv,
                                        int* info,
                                        std::string* root,
                                        std::chrono::steady_clock::time_point suggest_start) {
   const auto start = std::chrono::steady_clock::now();
-  for (const auto& form : greek_caps_forms(word)) {
+  for (const auto& form : greek_caps_forms(word, abbv)) {
     if (std::chrono::steady_clock::now() - start > TIMELIMIT_MS)
       break;
     hentry* rv = checkword(form, info, root, suggest_start);
@@ -948,7 +953,7 @@ bool HunspellImpl::spell_internal(const std::string& word, std::vector<std::stri
   }
 
   if (!rv && captype == ALLCAP && !(*info & SPELL_FORBIDDEN)) {
-    rv = spell_greek_caps(capsword, info, root, suggest_start);
+    rv = spell_greek_caps(capsword, abbv != 0, info, root, suggest_start);
     // the parts of a broken Greek word need the capitals for the same check
     std::vector<w_char> chars;
     if (!rv && greek_chars(capsword, chars))
