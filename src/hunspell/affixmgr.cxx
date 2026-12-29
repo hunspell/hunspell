@@ -3362,7 +3362,7 @@ std::string AffixMgr::affix_check_morph(const std::string& word,
   DistinctRecords result(MSEP_REC);
 
   // check all prefixes (also crossed with suffixes if allowed)
-  std::string st = prefix_check_morph(word, start, len, in_compound, scratch);
+  std::string st = prefix_check_morph(word, start, len, in_compound, scratch, needflag);
   if (!st.empty()) {
     result.append(st);
   }

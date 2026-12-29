@@ -10,3 +10,6 @@ SFX S 0 s/BOC .
 
 SFX P Y 1
 SFX P 0 en .
+
+PFX V Y 1
+PFX V 0 ver/C .
