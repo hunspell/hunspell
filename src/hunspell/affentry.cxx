@@ -226,7 +226,7 @@ bool PfxEntry::applies_to(const struct hentry* he,
 
   // forbid single prefixes with needaffix flag
   FLAG needaffix = pmyMgr->get_needaffix();
-  ok = !TESTAFF(contclass, needaffix, contclasslen);
+  ok = !has_cont_flag(needaffix);
   if (t && needaffix)
     trace_test(*t, "needaffix", pmyMgr, needaffix, "pfx-cont", contclass,
                contclasslen,
@@ -237,7 +237,7 @@ bool PfxEntry::applies_to(const struct hentry* he,
   // a circumfix prefix needs a matching circumfix suffix, so it cannot stand
   // on its own
   FLAG circumfix = pmyMgr->get_circumfix();
-  ok = !TESTAFF(contclass, circumfix, contclasslen);
+  ok = !has_cont_flag(circumfix);
   if (t && circumfix)
     trace_test(*t, "circumfix", pmyMgr, circumfix, "pfx-cont", contclass,
                contclasslen,
@@ -249,7 +249,7 @@ bool PfxEntry::applies_to(const struct hentry* he,
   // needflag
   if (needflag) {
     bool in_dic = has_flag(he, needflag);
-    bool in_cont = contclass && TESTAFF(contclass, needflag, contclasslen);
+    bool in_cont = contclass && has_cont_flag(needflag);
     if (t) {
       if (in_cont && !in_dic)
         trace_test(*t, "needflag", pmyMgr, needflag, "pfx-cont", contclass,
@@ -741,7 +741,7 @@ bool SfxEntry::applies_to(const struct hentry* he,
   // this suffix
   bool in_dic = has_flag(he, aflag);
   bool in_prefix = ep && ep->getCont() &&
-                   TESTAFF(ep->getCont(), aflag, ep->getContLen());
+                   ep->has_cont_flag(aflag);
   if (t) {
     if (in_prefix && !in_dic)
       trace_test(*t, "sfx-aflag", pmyMgr, aflag, "pfx-cont", ep->getCont(),
@@ -757,7 +757,7 @@ bool SfxEntry::applies_to(const struct hentry* he,
   if ((optflags & aeXPRODUCT) != 0) {
     FLAG pflag = ep ? ep->getFlag() : FLAG_NULL;
     in_dic = ep && has_flag(he, pflag);
-    bool in_cont = contclass && ep && TESTAFF(contclass, pflag, contclasslen);
+    bool in_cont = contclass && ep && has_cont_flag(pflag);
     if (t) {
       if (in_cont && !in_dic)
         trace_test(*t, "xprod", pmyMgr, pflag, "sfx-cont", contclass,
@@ -773,7 +773,7 @@ bool SfxEntry::applies_to(const struct hentry* he,
 
   // handle cont. class
   if (cclass) {
-    bool ok = contclass && TESTAFF(contclass, cclass, contclasslen);
+    bool ok = contclass && has_cont_flag(cclass);
     if (t)
       trace_test(*t, "cclass", pmyMgr, cclass, "sfx-cont", contclass,
                  contclasslen,
@@ -795,7 +795,7 @@ bool SfxEntry::applies_to(const struct hentry* he,
   // handle required flag
   if (needflag) {
     in_dic = has_flag(he, needflag);
-    bool in_cont = contclass && TESTAFF(contclass, needflag, contclasslen);
+    bool in_cont = contclass && has_cont_flag(needflag);
     if (t) {
       if (in_cont && !in_dic)
         trace_test(*t, "needflag", pmyMgr, needflag, "sfx-cont", contclass,
@@ -972,7 +972,7 @@ struct hentry* SfxEntry::check_twosfx(const std::string& word,
       struct hentry* he;  // hash entry pointer
       if (ppfx) {
         // handle conditional suffix
-        if ((contclass) && TESTAFF(contclass, ep->getFlag(), contclasslen))
+        if ((contclass) && has_cont_flag(ep->getFlag()))
           he = pmyMgr->suffix_check(tmpword, 0, tmpl, 0, nullptr, scratch, (FLAG)aflag, needflag, IN_CPD_NOT);
         else
           he = pmyMgr->suffix_check(tmpword, 0, tmpl, optflags, ppfx,
@@ -1040,7 +1040,7 @@ std::string SfxEntry::check_twosfx_morph(const std::string& word,
     if (test_condition(end, beg)) {
       if (ppfx) {
         // handle conditional suffix
-        if ((contclass) && TESTAFF(contclass, ep->getFlag(), contclasslen)) {
+        if ((contclass) && has_cont_flag(ep->getFlag())) {
           std::string st = pmyMgr->second_suffix_check_morph(tmpword, 0, nullptr, scratch, aflag, needflag);
           if (!st.empty()) {
             if (ppfx->getMorph()) {
@@ -1082,17 +1082,17 @@ struct hentry* SfxEntry::get_next_homonym(struct hentry* he,
     he = he->next_homonym;
     if ((has_flag(he, aflag) ||
          (ep && ep->getCont() &&
-          TESTAFF(ep->getCont(), aflag, ep->getContLen()))) &&
+          ep->has_cont_flag(aflag))) &&
         ((optflags & aeXPRODUCT) == 0 || has_flag(he, eFlag) ||
          // handle conditional suffix
-         ((contclass) && TESTAFF(contclass, eFlag, contclasslen))) &&
+         ((contclass) && has_cont_flag(eFlag))) &&
         // handle cont. class
         ((!cclass) ||
-         ((contclass) && TESTAFF(contclass, cclass, contclasslen))) &&
+         ((contclass) && has_cont_flag(cclass))) &&
         // handle required flag
         ((!needflag) ||
          (has_flag(he, needflag) ||
-          ((contclass) && TESTAFF(contclass, needflag, contclasslen)))))
+          ((contclass) && has_cont_flag(needflag)))))
       return he;
   }
   return nullptr;

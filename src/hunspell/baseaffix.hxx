@@ -38,6 +38,7 @@
 #ifndef BASEAFF_HXX_
 #define BASEAFF_HXX_
 
+#include <algorithm>
 #include <string>
 
 class AffEntry {
@@ -59,6 +60,10 @@ class AffEntry {
   // the condition of the rule as text, in the form the .aff writes it. A rule
   // with no condition of its own gives back a single dot
   virtual std::string get_condition() const;
+
+  bool has_cont_flag(unsigned short flag) const {
+    return std::binary_search(contclass, contclass + contclasslen, flag);
+  }
 
   std::string appnd;
   std::string strip;

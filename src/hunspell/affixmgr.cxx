@@ -1060,11 +1060,11 @@ struct hentry* AffixMgr::prefix_check(const std::string& word,
         // fogemorpheme
         ((in_compound != IN_CPD_NOT) ||
          !(pe->getCont() &&
-           (TESTAFF(pe->getCont(), onlyincompound, pe->getContLen())))) &&
+           (pe->has_cont_flag(onlyincompound)))) &&
         // permit prefixes in compounds
         ((in_compound != IN_CPD_END) ||
          (pe->getCont() &&
-          (TESTAFF(pe->getCont(), compoundpermitflag, pe->getContLen()))))) {
+          (pe->has_cont_flag(compoundpermitflag))))) {
       // check prefix
       ++candidates;
       rv = pe->checkword(word, start, len, in_compound, needflag, scratch);
@@ -1091,11 +1091,10 @@ struct hentry* AffixMgr::prefix_check(const std::string& word,
           // fogemorpheme
           ((in_compound != IN_CPD_NOT) ||
            !(pptr->getCont() &&
-             (TESTAFF(pptr->getCont(), onlyincompound, pptr->getContLen())))) &&
+             (pptr->has_cont_flag(onlyincompound)))) &&
           // permit prefixes in compounds
           ((in_compound != IN_CPD_END) ||
-           (pptr->getCont() && (TESTAFF(pptr->getCont(), compoundpermitflag,
-                                        pptr->getContLen()))))) {
+           (pptr->getCont() && (pptr->has_cont_flag(compoundpermitflag))))) {
         // check prefix
         ++candidates;
         rv = pptr->checkword(word, start, len, in_compound, needflag, scratch);
@@ -1200,8 +1199,7 @@ std::string AffixMgr::prefix_check_morph(const std::string& word,
       if (!st.empty()) {
         // fogemorpheme
         if ((in_compound != IN_CPD_NOT) ||
-            !((pptr->getCont() && (TESTAFF(pptr->getCont(), onlyincompound,
-                                           pptr->getContLen()))))) {
+            !((pptr->getCont() && (pptr->has_cont_flag(onlyincompound))))) {
           result.append(st);
           pfx = pptr;
         }
@@ -1358,8 +1356,8 @@ static std::string trace_join_word(const AffixMgr* pAMgr, const hentry* entry) {
 // suffix that built that side passes it on through its continuation classes
 static bool join_side_has_flag(const hentry* entry, FLAG cond, PfxEntry* p, SfxEntry* s) {
   return (entry->astr && has_flag(entry, cond)) ||
-         (p && p->getCont() && TESTAFF(p->getCont(), cond, p->getContLen())) ||
-         (s && s->getCont() && TESTAFF(s->getCont(), cond, s->getContLen()));
+         (p && p->getCont() && p->has_cont_flag(cond)) ||
+         (s && s->getCont() && s->has_cont_flag(cond));
 }
 
 // forbid compoundings when there are special patterns at word bound
@@ -1380,7 +1378,7 @@ int AffixMgr::cpdpat_check(const std::string& word,
         (!i.cond || join_side_has_flag(r1, i.cond, p1, s1));
     bool right_flag_ok = left_flag_ok &&
         (!r2 || !i.cond2 || join_side_has_flag(r2, i.cond2, p2, s2));
-    // zero length pattern => only TESTAFF
+    // zero length pattern => only the flags are tested
     // zero pattern (0/flag) => unmodified stem (zero affixes allowed)
     bool left_text_ok = right_flag_ok &&
         (i.pattern.empty() ||
@@ -1880,8 +1878,8 @@ struct hentry* AffixMgr::compound_check(const std::string& word,
             if (((rv = suffix_check(st, 0, i, 0, nullptr, scratch, FLAG_NULL, compoundflag, hu_mov_rule ? IN_CPD_OTHER : IN_CPD_BEGIN)) ||
                  (compoundmoresuffixes && (rv = suffix_check_twosfx(st, 0, i, 0, nullptr, scratch, compoundflag)))) &&
                 !hu_mov_rule && sfx->getCont() &&
-                ((compoundforbidflag && TESTAFF(sfx->getCont(), compoundforbidflag, sfx->getContLen())) ||
-                 (compoundend && TESTAFF(sfx->getCont(), compoundend, sfx->getContLen())))) {
+                ((compoundforbidflag && sfx->has_cont_flag(compoundforbidflag)) ||
+                 (compoundend && sfx->has_cont_flag(compoundend)))) {
               rv = nullptr;
               // the suffix is dropped with the word it built
               sfx = nullptr;
@@ -1914,19 +1912,18 @@ struct hentry* AffixMgr::compound_check(const std::string& word,
         // check non_compound flag in suffix and prefix
         if ((rv) && !hu_mov_rule &&
             ((pfx && pfx->getCont() &&
-              TESTAFF(pfx->getCont(), compoundforbidflag, pfx->getContLen())) ||
+              pfx->has_cont_flag(compoundforbidflag)) ||
              (sfx && sfx->getCont() &&
-              TESTAFF(sfx->getCont(), compoundforbidflag,
-                      sfx->getContLen())))) {
+              sfx->has_cont_flag(compoundforbidflag)))) {
           rv = nullptr;
         }
 
         // check compoundend flag in suffix and prefix
         if ((rv) && !checked_prefix && compoundend && !hu_mov_rule &&
             ((pfx && pfx->getCont() &&
-              TESTAFF(pfx->getCont(), compoundend, pfx->getContLen())) ||
+              pfx->has_cont_flag(compoundend)) ||
              (sfx && sfx->getCont() &&
-              TESTAFF(sfx->getCont(), compoundend, sfx->getContLen())))) {
+              sfx->has_cont_flag(compoundend)))) {
           rv = nullptr;
         }
 
@@ -1934,9 +1931,9 @@ struct hentry* AffixMgr::compound_check(const std::string& word,
         if ((rv) && !checked_prefix && (wordnum == 0) && compoundmiddle &&
             !hu_mov_rule &&
             ((pfx && pfx->getCont() &&
-              TESTAFF(pfx->getCont(), compoundmiddle, pfx->getContLen())) ||
+              pfx->has_cont_flag(compoundmiddle)) ||
              (sfx && sfx->getCont() &&
-              TESTAFF(sfx->getCont(), compoundmiddle, sfx->getContLen())))) {
+              sfx->has_cont_flag(compoundmiddle)))) {
           rv = nullptr;
         }
 
@@ -1987,11 +1984,8 @@ struct hentry* AffixMgr::compound_check(const std::string& word,
                 (rv = affix_check(st, 0, i, scratch)) &&
                 (sfx && sfx->getCont() &&
                  (  // XXX hardwired Hungarian dic. codes
-                     TESTAFF(sfx->getCont(), (unsigned short)'x',
-                             sfx->getContLen()) ||
-                     TESTAFF(
-                         sfx->getCont(), (unsigned short)'%',
-                         sfx->getContLen()))))) {  // first word is ok condition
+                     sfx->has_cont_flag('x') ||
+                     sfx->has_cont_flag('%'))))) {  // first word is ok condition
 
           // LANG_hu section: spec. Hungarian rule
           if (langnum == LANG_hu) {
@@ -2150,11 +2144,9 @@ struct hentry* AffixMgr::compound_check(const std::string& word,
 
             // check non_compound flag in suffix and prefix
             if ((rv) && ((pfx && pfx->getCont() &&
-                          TESTAFF(pfx->getCont(), compoundforbidflag,
-                                  pfx->getContLen())) ||
+                          pfx->has_cont_flag(compoundforbidflag)) ||
                          (sfx && sfx->getCont() &&
-                          TESTAFF(sfx->getCont(), compoundforbidflag,
-                                  sfx->getContLen())))) {
+                          sfx->has_cont_flag(compoundforbidflag)))) {
               rv = nullptr;
             }
 
@@ -2484,8 +2476,8 @@ int AffixMgr::compound_check_morph(const std::string& word,
           if (((rv = suffix_check(st, 0, i, 0, nullptr, scratch, FLAG_NULL, compoundflag, hu_mov_rule ? IN_CPD_OTHER : IN_CPD_BEGIN)) ||
                (compoundmoresuffixes && (rv = suffix_check_twosfx(st, 0, i, 0, nullptr, scratch, compoundflag)))) &&
               !hu_mov_rule && sfx->getCont() &&
-              ((compoundforbidflag && TESTAFF(sfx->getCont(), compoundforbidflag, sfx->getContLen())) ||
-               (compoundend && TESTAFF(sfx->getCont(), compoundend, sfx->getContLen())))) {
+              ((compoundforbidflag && sfx->has_cont_flag(compoundforbidflag)) ||
+               (compoundend && sfx->has_cont_flag(compoundend)))) {
             rv = nullptr;
           }
         }
@@ -2533,9 +2525,9 @@ int AffixMgr::compound_check_morph(const std::string& word,
       // check non_compound flag in suffix and prefix
       if ((rv) && !hu_mov_rule &&
           ((pfx && pfx->getCont() &&
-            TESTAFF(pfx->getCont(), compoundforbidflag, pfx->getContLen())) ||
+            pfx->has_cont_flag(compoundforbidflag)) ||
            (sfx && sfx->getCont() &&
-            TESTAFF(sfx->getCont(), compoundforbidflag, sfx->getContLen())))) {
+            sfx->has_cont_flag(compoundforbidflag)))) {
         st[i] = ch;
         continue;
       }
@@ -2543,9 +2535,9 @@ int AffixMgr::compound_check_morph(const std::string& word,
       // check compoundend flag in suffix and prefix
       if ((rv) && !checked_prefix && compoundend && !hu_mov_rule &&
           ((pfx && pfx->getCont() &&
-            TESTAFF(pfx->getCont(), compoundend, pfx->getContLen())) ||
+            pfx->has_cont_flag(compoundend)) ||
            (sfx && sfx->getCont() &&
-            TESTAFF(sfx->getCont(), compoundend, sfx->getContLen())))) {
+            sfx->has_cont_flag(compoundend)))) {
         st[i] = ch;
         continue;
       }
@@ -2554,9 +2546,9 @@ int AffixMgr::compound_check_morph(const std::string& word,
       if ((rv) && !checked_prefix && (wordnum == 0) && compoundmiddle &&
           !hu_mov_rule &&
           ((pfx && pfx->getCont() &&
-            TESTAFF(pfx->getCont(), compoundmiddle, pfx->getContLen())) ||
+            pfx->has_cont_flag(compoundmiddle)) ||
            (sfx && sfx->getCont() &&
-            TESTAFF(sfx->getCont(), compoundmiddle, sfx->getContLen())))) {
+            sfx->has_cont_flag(compoundmiddle)))) {
         rv = nullptr;
       }
 
@@ -2595,8 +2587,8 @@ int AffixMgr::compound_check_morph(const std::string& word,
           // LANG_hu section: spec. Hungarian rule
           || ((!rv) && (langnum == LANG_hu) && hu_mov_rule && (rv = affix_check(st, 0, i, scratch)) &&
               (sfx && sfx->getCont() &&
-               (TESTAFF(sfx->getCont(), (unsigned short)'x', sfx->getContLen()) ||
-                TESTAFF(sfx->getCont(), (unsigned short)'%', sfx->getContLen()))))
+               (sfx->has_cont_flag('x') ||
+                sfx->has_cont_flag('%'))))
           // END of LANG_hu section
       ) {
         // LANG_hu section: spec. Hungarian rule
@@ -2749,10 +2741,9 @@ int AffixMgr::compound_check_morph(const std::string& word,
         // check non_compound flag in suffix and prefix
         if ((rv) &&
             ((pfx && pfx->getCont() &&
-              TESTAFF(pfx->getCont(), compoundforbidflag, pfx->getContLen())) ||
+              pfx->has_cont_flag(compoundforbidflag)) ||
              (sfx && sfx->getCont() &&
-              TESTAFF(sfx->getCont(), compoundforbidflag,
-                      sfx->getContLen())))) {
+              sfx->has_cont_flag(compoundforbidflag)))) {
           rv = nullptr;
         }
 
@@ -2880,9 +2871,9 @@ bool AffixMgr::circumfix_ok(PfxEntry* pfx, SfxEntry* sfx, const TraceCtx* t) con
   if (!circumfix)
     return true;
   bool in_prefix = pfx && pfx->getCont() &&
-                   TESTAFF(pfx->getCont(), circumfix, pfx->getContLen());
+                   pfx->has_cont_flag(circumfix);
   bool in_suffix = sfx->getCont() &&
-                   TESTAFF(sfx->getCont(), circumfix, sfx->getContLen());
+                   sfx->has_cont_flag(circumfix);
   if (t)
     trace_circumfix(*t, this, circumfix, pfx, sfx, in_prefix, in_suffix);
   return in_prefix == in_suffix;
@@ -2911,7 +2902,7 @@ bool AffixMgr::suffix_applicable(PfxEntry* pfx,
   // compoundpermitflag flag
   if (in_compound == IN_CPD_BEGIN &&
       !(sfx->getCont() && compoundpermitflag &&
-        TESTAFF(sfx->getCont(), compoundpermitflag, sfx->getContLen()))) {
+        sfx->has_cont_flag(compoundpermitflag))) {
     if (t)
       trace_test(*t, "compoundpermit", this, compoundpermitflag, "sfx-cont",
                  sfx->getCont(), sfx->getContLen(),
@@ -2924,7 +2915,7 @@ bool AffixMgr::suffix_applicable(PfxEntry* pfx,
 
   // a fogemorpheme is only allowed inside a compound
   if (!in_compound && sfx->getCont() &&
-      TESTAFF(sfx->getCont(), onlyincompound, sfx->getContLen())) {
+      sfx->has_cont_flag(onlyincompound)) {
     if (t)
       trace_test(*t, "onlyincompound", this, onlyincompound, "sfx-cont",
                  sfx->getCont(), sfx->getContLen(),
@@ -2935,9 +2926,9 @@ bool AffixMgr::suffix_applicable(PfxEntry* pfx,
   // a needaffix suffix needs a further affix, so it is allowed either as a second suffix or
   // when a prefix is present that does not itself need one
   if (!cclass && sfx->getCont() &&
-      TESTAFF(sfx->getCont(), needaffix, sfx->getContLen()) &&
+      sfx->has_cont_flag(needaffix) &&
       !(pfx && !(pfx->getCont() &&
-                 TESTAFF(pfx->getCont(), needaffix, pfx->getContLen())))) {
+                 pfx->has_cont_flag(needaffix)))) {
     if (t)
       trace_test(*t, "needaffix", this, needaffix, "sfx-cont", sfx->getCont(),
                  sfx->getContLen(),
@@ -3023,7 +3014,7 @@ struct hentry* AffixMgr::suffix_check(const std::string& word,
         report_refused(sptr);
       else if (in_compound != IN_CPD_END || ppfx ||
                !(sptr->getCont() &&
-                 TESTAFF(sptr->getCont(), onlyincompound, sptr->getContLen()))) {
+                 sptr->has_cont_flag(onlyincompound))) {
         ++candidates;
         rv = sptr->checkword(word, start, len, sfxopts, ppfx,
                              cclass, needflag,
@@ -3526,7 +3517,7 @@ std::string AffixMgr::morphgen(const char* ts,
       if (sptr->getFlag() == ap[i] && sptr->getMorph() &&
           ((sptr->getContLen() == 0) ||
            // don't generate forms with substandard affixes
-           !TESTAFF(sptr->getCont(), substandard, sptr->getContLen()))) {
+           !sptr->has_cont_flag(substandard))) {
         const char* stemmorph;
         if (stemmorphcatpos != std::string::npos) {
           mymorph.replace(stemmorphcatpos, std::string::npos, sptr->getMorph());
@@ -3551,7 +3542,7 @@ std::string AffixMgr::morphgen(const char* ts,
 
         // recursive call for secondary suffixes
         if ((level == 0) && (cmp == 1) && (sptr->getContLen() > 0) &&
-            !TESTAFF(sptr->getCont(), substandard, sptr->getContLen())) {
+            !sptr->has_cont_flag(substandard)) {
           std::string newword = sptr->add(ts, wl);
           if (!newword.empty()) {
             std::string newword2 =
@@ -3623,11 +3614,11 @@ int AffixMgr::expand_rootword(struct guessword* wlst,
           // check needaffix flag
           !(sptr->getCont() &&
             ((needaffix &&
-              TESTAFF(sptr->getCont(), needaffix, sptr->getContLen())) ||
+              sptr->has_cont_flag(needaffix)) ||
              (circumfix &&
-              TESTAFF(sptr->getCont(), circumfix, sptr->getContLen())) ||
+              sptr->has_cont_flag(circumfix)) ||
              (onlyincompound &&
-              TESTAFF(sptr->getCont(), onlyincompound, sptr->getContLen()))))) {
+              sptr->has_cont_flag(onlyincompound))))) {
         std::string newword = sptr->add(ts, wl);
         if (!newword.empty()) {
           if (nh < maxn) {
@@ -3694,11 +3685,11 @@ int AffixMgr::expand_rootword(struct guessword* wlst,
           // check needaffix flag
           !(ptr->getCont() &&
             ((needaffix &&
-              TESTAFF(ptr->getCont(), needaffix, ptr->getContLen())) ||
+              ptr->has_cont_flag(needaffix)) ||
              (circumfix &&
-              TESTAFF(ptr->getCont(), circumfix, ptr->getContLen())) ||
+              ptr->has_cont_flag(circumfix)) ||
              (onlyincompound &&
-              TESTAFF(ptr->getCont(), onlyincompound, ptr->getContLen()))))) {
+              ptr->has_cont_flag(onlyincompound))))) {
         std::string newword = ptr->add(ts, wl);
         if (!newword.empty()) {
           if (nh < maxn) {
