@@ -932,36 +932,42 @@ namespace {
     return nptr;
   }
 
-  // Set NextEQ/NextNE for one sorted bucket: NextNE is the first later
-  // entry whose key the entry is not a leading subset of, NextEQ is the
-  // next entry when the entry is a subset of it.
+  // Set NextEQ/NextNE for one sorted bucket.  NextNE of an entry is the
+  // first later entry whose key it is not a leading subset of.  Scanning
+  // forward from every entry is quadratic when many keys share a leading
+  // subset (identical append strings, prefix chains).  The subset relation
+  // is transitive, so when entry i is a subset of entry i+1, every entry
+  // that entry i+1 is a subset of is also a superset of entry i, and the
+  // scan for entry i can start where the scan for entry i+1 stopped.
   template <typename T, typename IsSubset>
   void order_entries(T* head, IsSubset is_subset) {
-    for (T* ptr = head; ptr != nullptr; ptr = ptr->getNext()) {
-      T* nptr = ptr->getNext();
-      for (; nptr != nullptr; nptr = nptr->getNext()) {
-        if (!is_subset(ptr->getKey(), nptr->getKey()))
-          break;
+    std::vector<T*> entries;
+    for (T* ptr = head; ptr != nullptr; ptr = ptr->getNext())
+      entries.push_back(ptr);
+    const size_t n = entries.size();
+    // next_ne[i]: index of the first entry after i whose key entry i is
+    // not a leading subset of, or n if there is none
+    std::vector<size_t> next_ne(n, n);
+    for (size_t i = n; i-- > 0;) {
+      if (i + 1 < n && is_subset(entries[i]->getKey(), entries[i + 1]->getKey())) {
+        size_t j = next_ne[i + 1];
+        while (j < n && is_subset(entries[i]->getKey(), entries[j]->getKey()))
+          ++j;
+        next_ne[i] = j;
+      } else if (i + 1 < n) {
+        next_ne[i] = i + 1;
       }
-      ptr->setNextNE(nptr);
-      ptr->setNextEQ(nullptr);
-      if ((ptr->getNext()) &&
-          is_subset(ptr->getKey(), (ptr->getNext())->getKey()))
-        ptr->setNextEQ(ptr->getNext());
+      entries[i]->setNextNE(next_ne[i] < n ? entries[next_ne[i]] : nullptr);
+      entries[i]->setNextEQ(
+          i + 1 < n && is_subset(entries[i]->getKey(), entries[i + 1]->getKey())
+              ? entries[i + 1]
+              : nullptr);
     }
-
     // if an entry is already a superset of an earlier entry but not a
     // subset of the next one, searching can end there
-    for (T* ptr = head; ptr != nullptr; ptr = ptr->getNext()) {
-      T* nptr = ptr->getNext();
-      T* mptr = nullptr;
-      for (; nptr != nullptr; nptr = nptr->getNext()) {
-        if (!is_subset(ptr->getKey(), nptr->getKey()))
-          break;
-        mptr = nptr;
-      }
-      if (mptr)
-        mptr->setNextNE(nullptr);
+    for (size_t i = 0; i < n; i++) {
+      if (next_ne[i] > i + 1)
+        entries[next_ne[i] - 1]->setNextNE(nullptr);
     }
   }
 }
