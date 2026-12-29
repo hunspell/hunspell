@@ -577,7 +577,10 @@ hentry* HunspellImpl::spell_greek_caps(const std::string& word,
                                        int* info,
                                        std::string* root,
                                        std::chrono::steady_clock::time_point suggest_start) {
+  const auto start = std::chrono::steady_clock::now();
   for (const auto& form : greek_caps_forms(word)) {
+    if (std::chrono::steady_clock::now() - start > TIMELIMIT_MS)
+      break;
     hentry* rv = checkword(form, info, root, suggest_start);
     if (rv && !is_keepcase(rv))
       return rv;
