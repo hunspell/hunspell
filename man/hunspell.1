@@ -279,6 +279,12 @@ an affix file becomes an extension of the preceding base dictionary
 suggestions). The first item of the \-d parameter list must be a
 base dictionary.
 
+With more than one base dictionary, a misspelled word gets suggestions from
+all of them: usually first from the dictionary that accepted the words before
+it, then from the others in the order of the list. The interactive interface
+lists those of the others only as far as they fit on the screen. The options
+\-u, \-U and \-u3 use one suggestion only, the first.
+
 .IP \fB\-F\fR
 Always include the file name in modes that would do so when multiple
 files are specified.

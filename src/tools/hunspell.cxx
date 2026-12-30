@@ -697,6 +697,51 @@ static std::vector<std::string> suggest_keeping_dots(Hunspell* pMS, const std::s
   return wlst;
 }
 
+// suggestions of another dictionary than the current one for a word of the
+// input: none if its encoding denc cannot hold the word, and without those that
+// enc cannot hold
+static std::vector<std::string> suggest_from_other(Hunspell* pMS,
+                                                   const char* denc,
+                                                   const std::string& word,
+                                                   const char* enc) {
+  std::vector<std::string> wlst;
+  bool unconvertible = false;
+  std::string buf = to_dic_enc(word, denc, &unconvertible);
+  if (unconvertible)
+    return wlst;
+  for (auto& suggestion : suggest_keeping_dots(pMS, buf)) {
+    unconvertible = false;
+    chenc(suggestion, denc, enc, nullptr, &unconvertible);
+    if (!unconvertible)
+      wlst.push_back(suggestion);
+  }
+  return wlst;
+}
+
+// suggestions for a word of the input in the encoding enc: those of the current
+// dictionary, then the new ones of the other dictionaries while there are fewer
+// than max
+static std::vector<std::string> suggest_from_all(Hunspell** pMS,
+                                                 int current,
+                                                 const std::string& word,
+                                                 const char* enc,
+                                                 size_t max = std::string::npos) {
+  std::vector<std::string> wlst =
+      suggest_keeping_dots(pMS[current], to_dic_enc(word, dic_enc[current]));
+  for (auto& j : wlst)
+    j = chenc(j, dic_enc[current], enc);
+  for (int i = 0; i < dmax && wlst.size() < max; ++i) {
+    if (i == current)
+      continue;
+    for (const auto& j : suggest_from_other(pMS[i], dic_enc[i], word, enc)) {
+      std::string suggestion = chenc(j, dic_enc[i], enc);
+      if (wlst.size() < max && std::find(wlst.begin(), wlst.end(), suggestion) == wlst.end())
+        wlst.push_back(std::move(suggestion));
+    }
+  }
+  return wlst;
+}
+
 static bool is_zipped_odf(TextParser* parser, const char* extension) {
   // ODFParser and not flat ODF
   return dynamic_cast<ODFParser*>(parser) && (extension && extension[0] != 'f');
@@ -941,21 +986,31 @@ nextline:
             int info;
             if (!check(pMS, &d, parser->get_word(token), &info, nullptr)) {
               bad = 1;
+              // take the suggestions of another dictionary if the current one
+              // has none
+              int from = d;
+              const std::string word = parser->get_word(token);
               std::vector<std::string> wlst =
-                  suggest_keeping_dots(pMS[d], to_dic_enc(parser->get_word(token), dic_enc[d]));
+                  suggest_keeping_dots(pMS[d], to_dic_enc(word, dic_enc[d]));
+              for (int i = 0; i < dmax && wlst.empty(); ++i) {
+                if (i == d)
+                  continue;
+                wlst = suggest_from_other(pMS[i], dic_enc[i], word, io_enc);
+                from = i;
+              }
               if (!wlst.empty()) {
-                std::string best_io = chenc(wlst[0], dic_enc[d], io_enc);
+                std::string best_io = chenc(wlst[0], dic_enc[from], io_enc);
                 std::string orig_token(token);
                 parser->change_token(best_io.c_str());
                 parser->skip_replacement();
                 if (filter_mode == AUTO3) {
                   fprintf(f, "%s:%d: Locate: %s | Try: %s\n", currentfilename,
                           lineno, chenc(orig_token, io_enc, ui_enc).c_str(),
-                          chenc(wlst[0], dic_enc[d], ui_enc).c_str());
+                          chenc(wlst[0], dic_enc[from], ui_enc).c_str());
                 } else {
                   fprintf(f, gettext("Line %d: %s -> "), lineno,
                           chenc(orig_token, io_enc, ui_enc).c_str());
-                  fprintf(f, "%s\n", chenc(wlst[0], dic_enc[d], ui_enc).c_str());
+                  fprintf(f, "%s\n", chenc(wlst[0], dic_enc[from], ui_enc).c_str());
                 }
               } else if (filter_mode == AUTO3) {
                 fprintf(f, "%s:%d: Locate: %s\n", currentfilename, lineno,
@@ -1037,11 +1092,7 @@ nextline:
               }
               prev_byte_offset = byte_offset;
               prev_char_offset = char_offset;
-              std::vector<std::string> wlst =
-                suggest_keeping_dots(pMS[d], to_dic_enc(token, dic_enc[d]));
-              for (auto& j : wlst) {
-                j = chenc(j, dic_enc[d], io_enc);
-              }
+              std::vector<std::string> wlst = suggest_from_all(pMS, d, token, io_enc);
               if (wlst.empty()) {
                 fprintf(stdout, "# %s %zu", token.c_str(), char_offset);
               } else {
@@ -1082,10 +1133,7 @@ nextline:
               prev_byte_offset = byte_offset;
               prev_char_offset = char_offset;
               std::vector<std::string> wlst =
-                suggest_keeping_dots(pMS[d], to_dic_enc(token, dic_enc[d]));
-              for (auto& j : wlst) {
-                j = chenc(j, dic_enc[d], ui_enc);
-              }
+                suggest_from_all(pMS, d, token, ui_enc ? ui_enc : io_enc);
               std::string token_ui = chenc(token, io_enc, ui_enc);
               if (wlst.empty()) {
                 fprintf(stdout, "# %s %zu", token_ui.c_str(),
@@ -1641,16 +1689,13 @@ int interactive_line(TextParser* parser,
       std::vector<std::string> wlst;
       dialogscreen(parser, token, filename, info, wlst);  // preview
       refresh();
-      std::string dicbuf = to_dic_enc(parser->get_word(token), dic_enc[d]);
-      wlst = suggest_keeping_dots(pMS[d], mystrrep(dicbuf, ENTITY_APOS, "'"));
-      if (wlst.empty()) {
-        dialogexit = dialog(parser, pMS[d], token, filename, wlst, info);
-      } else {
-        for (auto& j : wlst) {
-          j = chenc(j, dic_enc[d], io_enc);
-        }
-        dialogexit = dialog(parser, pMS[d], token, filename, wlst, info);
-      }
+      std::string word = parser->get_word(token);
+      // the other dictionaries fill the rows of dialogscreen() that are left, up
+      // to 19, the last number that dialog() takes
+      int rows = std::max(0, std::min(20, getmaxy(stdscr) - MAXPREVLINE - 6));
+      wlst = suggest_from_all(pMS, d, mystrrep(word, ENTITY_APOS, "'"), io_enc,
+                              static_cast<size_t>(rows));
+      dialogexit = dialog(parser, pMS[d], token, filename, wlst, info);
     }
     if ((dialogexit == -1) || (dialogexit == 1))
       goto ki2;
