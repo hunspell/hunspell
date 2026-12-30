@@ -652,6 +652,7 @@ bool check(Hunspell** pMS, int* d, const std::string& token, int* info, std::str
   if (checkapos && io_apos != "'" && word.find('\'') != std::string::npos)
     return false;
   int fit = -1;
+  int bad_info = 0;
   for (int i = 0; i < dmax; ++i) {
     // a word with a character that the encoding of the dictionary lacks
     // is not in the dictionary
@@ -671,12 +672,15 @@ bool check(Hunspell** pMS, int* d, const std::string& token, int* info, std::str
           !(warn && (*info & SPELL_WARN))))) {
       return true;
     }
+    if (!unconvertible)
+      bad_info |= *info & (SPELL_FORBIDDEN | SPELL_WARN);
     if (++(*d) == dmax)
       *d = 0;
   }
   // suggest from a dictionary that can hold the word
   if (fit != -1)
     *d = fit;
+  *info |= bad_info;
   return false;
 }
 
@@ -695,6 +699,116 @@ static std::vector<std::string> suggest_keeping_dots(Hunspell* pMS, const std::s
       suggestion.append(dots - have, '.');
   }
   return wlst;
+}
+
+// lengths of the apostrophes at one end of a word, the one next to the word is the last
+struct edge_apostrophes {
+  size_t inner = 0;  // without the last one
+  size_t all = 0;
+};
+
+// is there an apostrophe at pos, or before pos? 0 if not, or else its length
+static size_t apostrophe_at(const std::string& text, size_t pos, bool before, const std::string& apos) {
+  if (before) {
+    if (pos < apos.size())
+      return 0;
+    pos -= apos.size();
+  }
+  return text.compare(pos, apos.size(), apos) == 0 ? apos.size() : 0;
+}
+
+static edge_apostrophes find_apostrophes(const std::string& text, bool at_end, const std::string& typographic, bool ascii) {
+  // the dots after the apostrophes go with them
+  const size_t dots = at_end ? trailing_dots(text) : 0;
+  edge_apostrophes found;
+  for (size_t len = dots;;) {
+    const size_t pos = at_end ? text.size() - len : len;
+    size_t next = ascii ? apostrophe_at(text, pos, at_end, "'") : 0;
+    if (!next)
+      next = apostrophe_at(text, pos, at_end, typographic);
+    if (!next)
+      return found;
+    found.inner = len == dots ? 0 : len;
+    found.all = len += next;
+  }
+}
+
+static edge_apostrophes token_apostrophes(const std::string& token, bool at_end) {
+  // --check-apostrophe takes an ASCII one for a mistake
+  return find_apostrophes(token, at_end, io_apos, !checkapos || io_apos == "'");
+}
+
+static std::string trimmed(const std::string& token, size_t lead, size_t trail) {
+  return token.substr(lead, token.size() - lead - trail);
+}
+
+// the dictionary has the word with its apostrophes, but it is not a good one
+static bool bad_with_apostrophes(int info) {
+  return (info & (SPELL_FORBIDDEN | SPELL_WARN)) != 0;
+}
+
+// Check a token of the parser. An apostrophe at its start or end can be a quotation mark, as in
+// 'word', so if the word is not good with it, leave it out of the token and check the rest.
+static bool check_token(TextParser* parser, Hunspell** pMS, int* d, std::string& token, int* info, std::string* root) {
+  *info = 0;
+  if (check(pMS, d, parser->get_word(token), info, root))
+    return true;
+  const edge_apostrophes lead = token_apostrophes(token, false);
+  const edge_apostrophes trail = token_apostrophes(token, true);
+  if ((!lead.all && !trail.all) || bad_with_apostrophes(*info))
+    return false;
+  // only quotation marks
+  if (lead.all + trail.all >= token.size())
+    return true;
+
+  std::vector<size_t> leads(1, 0), trails(1, 0);
+  for (size_t i : {lead.inner, lead.all})
+    if (i)
+      leads.push_back(i);
+  for (size_t i : {trail.inner, trail.all})
+    if (i)
+      trails.push_back(i);
+  for (size_t l : leads) {
+    for (size_t t : trails) {
+      if (!l && !t)
+        continue;
+      int trimmed_info = 0;
+      const std::string word = trimmed(token, l, t);
+      if (check(pMS, d, parser->get_word(word), &trimmed_info, root)) {
+        *info = trimmed_info;
+        token = word;
+        return true;
+      }
+    }
+  }
+  return false;
+}
+
+// leave the quotation marks out of a misspelled token
+static void trim_token(TextParser* parser, std::string& token, size_t lead, size_t trail) {
+  if (lead + trail < token.size() &&
+      parser->trim_token(token.substr(0, lead), token.substr(token.size() - trail)))
+    token = trimmed(token, lead, trail);
+}
+
+// suggestions for a misspelled token, without its quotation marks
+static std::vector<std::string> suggest_token(TextParser* parser, Hunspell* pMS, const char* enc, std::string& token, int info) {
+  const auto suggest = [&]() {
+    std::string word = to_dic_enc(parser->get_word(token), enc);
+    return suggest_keeping_dots(pMS, mystrrep(word, ENTITY_APOS, "'"));
+  };
+  std::vector<std::string> wlst = suggest();
+  const edge_apostrophes lead = token_apostrophes(token, false);
+  const edge_apostrophes trail = token_apostrophes(token, true);
+  if ((!lead.all && !trail.all) || bad_with_apostrophes(info))
+    return wlst;
+  // the word can need its apostrophe: 's-Gravenhge -> 's-Gravenhage
+  const auto needed = [&](bool at_end) {
+    return !wlst.empty() && find_apostrophes(wlst[0], at_end, UTF8_APOS, true).all;
+  };
+  const size_t whole = token.size();
+  trim_token(parser, token, needed(false) ? lead.inner : lead.all, needed(true) ? trail.inner : trail.all);
+  return token.size() == whole ? wlst : suggest();
 }
 
 static bool is_zipped_odf(TextParser* parser, const char* extension) {
@@ -903,8 +1017,10 @@ nextline:
         switch (filter_mode) {
           case BADWORD: {
             int info;
-            if (!check(pMS, &d, token, &info, nullptr)) {
+            if (!check_token(parser, pMS, &d, token, &info, nullptr)) {
               bad = 1;
+              if (!bad_with_apostrophes(info))
+                trim_token(parser, token, token_apostrophes(token, false).all, token_apostrophes(token, true).all);
               if (!printgood)
                 fprintf(stdout, "%s%s\n", filename_prefix.c_str(), token.c_str());
             } else {
@@ -916,7 +1032,7 @@ nextline:
 
           case WORDFILTER: {
             int info;
-            if (!check(pMS, &d, parser->get_word(token), &info, nullptr)) {
+            if (!check_token(parser, pMS, &d, token, &info, nullptr)) {
               if (!printgood)
                 print_line(line);
             } else {
@@ -928,7 +1044,7 @@ nextline:
 
           case BADLINE: {
             int info;
-            if (!check(pMS, &d, parser->get_word(token), &info, nullptr)) {
+            if (!check_token(parser, pMS, &d, token, &info, nullptr)) {
               bad = 1;
             }
             continue;
@@ -939,10 +1055,10 @@ nextline:
           case AUTO3: {
             FILE* f = (filter_mode == AUTO) ? stderr : stdout;
             int info;
-            if (!check(pMS, &d, parser->get_word(token), &info, nullptr)) {
+            if (!check_token(parser, pMS, &d, token, &info, nullptr)) {
               bad = 1;
               std::vector<std::string> wlst =
-                  suggest_keeping_dots(pMS[d], to_dic_enc(parser->get_word(token), dic_enc[d]));
+                  suggest_token(parser, pMS[d], dic_enc[d], token, info);
               if (!wlst.empty()) {
                 std::string best_io = chenc(wlst[0], dic_enc[d], io_enc);
                 std::string orig_token(token);
@@ -1016,7 +1132,7 @@ nextline:
           case PIPE: {
             int info;
             std::string root;
-            if (check(pMS, &d, parser->get_word(token), &info, &root)) {
+            if (check_token(parser, pMS, &d, token, &info, &root)) {
               if (!terse_mode) {
                 if (verbose_mode)
                   fprintf(stdout, "* %s\n", token.c_str());
@@ -1025,6 +1141,7 @@ nextline:
               }
               fflush(stdout);
             } else {
+              std::vector<std::string> wlst = suggest_token(parser, pMS[d], dic_enc[d], token, info);
               size_t byte_offset = parser->get_tokenpos() + pos;
               size_t char_offset = prev_char_offset;
               if (io_is_utf8) {
@@ -1037,8 +1154,6 @@ nextline:
               }
               prev_byte_offset = byte_offset;
               prev_char_offset = char_offset;
-              std::vector<std::string> wlst =
-                suggest_keeping_dots(pMS[d], to_dic_enc(token, dic_enc[d]));
               for (auto& j : wlst) {
                 j = chenc(j, dic_enc[d], io_enc);
               }
@@ -1059,7 +1174,7 @@ nextline:
           case NORMAL: {
             int info;
             std::string root;
-            if (check(pMS, &d, token, &info, &root)) {
+            if (check_token(parser, pMS, &d, token, &info, &root)) {
               if (info & SPELL_COMPOUND) {
                 fprintf(stdout, "-\n");
               } else if (!root.empty()) {
@@ -1069,6 +1184,7 @@ nextline:
               }
               fflush(stdout);
             } else {
+              std::vector<std::string> wlst = suggest_token(parser, pMS[d], dic_enc[d], token, info);
               size_t byte_offset = parser->get_tokenpos() + pos;
               size_t char_offset = prev_char_offset;
               if (io_is_utf8) {
@@ -1081,8 +1197,6 @@ nextline:
               }
               prev_byte_offset = byte_offset;
               prev_char_offset = char_offset;
-              std::vector<std::string> wlst =
-                suggest_keeping_dots(pMS[d], to_dic_enc(token, dic_enc[d]));
               for (auto& j : wlst) {
                 j = chenc(j, dic_enc[d], ui_enc);
               }
@@ -1637,12 +1751,11 @@ int interactive_line(TextParser* parser,
   int d = 0;
   std::string token;
   while (parser->next_token(token)) {
-    if (!check(pMS, &d, parser->get_word(token), &info, nullptr)) {
+    if (!check_token(parser, pMS, &d, token, &info, nullptr)) {
       std::vector<std::string> wlst;
       dialogscreen(parser, token, filename, info, wlst);  // preview
       refresh();
-      std::string dicbuf = to_dic_enc(parser->get_word(token), dic_enc[d]);
-      wlst = suggest_keeping_dots(pMS[d], mystrrep(dicbuf, ENTITY_APOS, "'"));
+      wlst = suggest_token(parser, pMS[d], dic_enc[d], token, info);
       if (wlst.empty()) {
         dialogexit = dialog(parser, pMS[d], token, filename, wlst, info);
       } else {

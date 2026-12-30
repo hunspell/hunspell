@@ -206,6 +206,7 @@ gh686.test \
 gh220.test \
 gh688.test \
 latexparser.test \
+quote-apostrophe.test \
 typographic-apostrophe.test \
 wordchars-encoding.test \
 u3stdin.test \
@@ -932,6 +933,9 @@ gh688_utf.dic \
 gh688_latin1.aff \
 gh688_latin1.dic \
 latexparser.test \
+quote-apostrophe.test \
+quote-apostrophe.aff \
+quote-apostrophe.dic \
 typographic-apostrophe.test \
 wordchars-encoding.test \
 latexparser.aff \

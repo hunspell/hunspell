@@ -119,6 +119,7 @@ void TextParser::init(const char* wordchars) {
   actual = 0;
   head = 0;
   token = 0;
+  token_trail = 0;
   replacement_end = 0;
   state = 0;
   utf8 = 0;
@@ -138,6 +139,7 @@ void TextParser::init(const w_char* wc_utf8, size_t len) {
   actual = 0;
   head = 0;
   token = 0;
+  token_trail = 0;
   replacement_end = 0;
   state = 0;
   utf8 = 1;
@@ -179,6 +181,7 @@ void TextParser::put_line(const std::string& word) {
   actual = (actual + 1) % MAXPREVLINE;
   line[actual] = word;
   token = 0;
+  token_trail = 0;
   head = 0;
   check_urls();
 }
@@ -234,7 +237,7 @@ size_t TextParser::get_tokenpos() {
 
 int TextParser::change_token(const char* word) {
   if (word) {
-    std::string remainder(line[actual].substr(head));
+    std::string remainder(line[actual].substr(head - token_trail));
     line[actual].resize(token);
     line[actual].append(word);
     line[actual].append(remainder);
@@ -248,7 +251,18 @@ int TextParser::change_token(const char* word) {
 
 // move on to the text after the last replacement
 void TextParser::skip_replacement() {
-  head = replacement_end;
+  head = replacement_end + token_trail;
+}
+
+// leave these characters at the start and at the end out of the last token, so that change_token()
+// keeps them. False if the text of the line is not the same, eg. there is a character entity.
+bool TextParser::trim_token(const std::string& lead, const std::string& trail) {
+  if (head < token + lead.size() + trail.size() || line[actual].compare(token, lead.size(), lead) != 0 ||
+      line[actual].compare(head - trail.size(), trail.size(), trail) != 0)
+    return false;
+  token += lead.size();
+  token_trail = trail.size();
+  return true;
 }
 
 std::string TextParser::get_word(const std::string &tok) {
@@ -320,6 +334,7 @@ void TextParser::set_typographic_apostrophe(const std::string& apos) {
 }
 
 bool TextParser::alloc_token(size_t tokn, size_t* hd, std::string& t, size_t limit) {
+  token_trail = 0;
   if (get_url(tokn, hd, limit))
     return false;
   t = line[actual].substr(tokn, *hd - tokn);

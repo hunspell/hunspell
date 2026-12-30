@@ -1,0 +1,45 @@
+#!/bin/sh
+# An apostrophe at the start or at the end of a word can be a quotation mark: it is part of the
+# word only if the dictionary needs it there.
+DIR="$(dirname "$0")"
+HUNSPELL="${HUNSPELL:-$DIR/../src/tools/hunspell}"
+LIBTOOL="${LIBTOOL:-$DIR/../libtool}"
+export LC_ALL=C
+CR=$(printf "\r")
+
+check() {
+    name=$1
+    text=$2
+    expected=$3
+    shift 3
+    out=$(printf "$text\n" |
+        $LIBTOOL --mode=execute "$HUNSPELL" -d "$DIR/quote-apostrophe" "$@" 2>/dev/null |
+        tr -d "$CR" | sed '/^[@*]/d;/^$/d')
+    if [ "$out" != "$(printf "$expected")" ]; then
+        echo "FAIL: quote-apostrophe $name, got: $out"
+        exit 1
+    fi
+}
+
+for format in "" -H -t -n; do
+    check "good words $format" "x 'Kevin' 'Kevin Kevin' 'isn't' dogs' 'dogs'' 'tis ' Kevin'." \
+        "x" -i UTF-8 $format -l
+    check "typographic $format" "x \342\200\230Kevin\342\200\231 Kevin\342\200\231. dogs\342\200\231 \342\200\231" \
+        "x" -i UTF-8 $format -l
+    check "CP1252 $format" "x \221Kevin\222 \222" "x" -i CP1252 $format -l
+done
+check "quoted word with its own apostrophe" "x ''tis' 'dogs''" "x" -i UTF-8 -l
+check "forbidden with the apostrophe" "cats cats' 'cats'" "cats'" -i UTF-8 -l
+check "forbidden in one of the dictionaries" "cats'" "cats'" -d "$DIR/quote-apostrophe,$DIR/base" -i UTF-8 -l
+check "bad words" "'Kevn' 'twasnt" "Kevn\ntwasnt" -i UTF-8 -l
+check "position" "Kevin\342\200\231 'Kevn' Kevn" "& Kevn 1 8: Kevin\n& Kevn 1 14: Kevin" -i UTF-8 -a
+# the quotation marks stay when the word is corrected
+check "correction" "'Kevn' \342\200\230Kevn\342\200\231. 'twasnt Kevn" \
+    "'Kevin' \342\200\230Kevin\342\200\231. 'twasn't Kevin" -i UTF-8 -U
+check "correction of doubled marks" "''Kevn'' ''twasnt' 'cats''" "''Kevin'' ''twasn't' 'cats''" -i UTF-8 -U
+check "first field correction" "'Kevn'\tx\nKevn\tx" "'Kevin'\tx\nKevin\tx" -i UTF-8 -1 -U
+check "check-apostrophe" "'Kevin' \342\200\230Kevin\342\200\231 isn\342\200\231t dogs'" "'Kevin'\ndogs'" \
+    -i UTF-8 --check-apostrophe -l
+check "HTML correction" "<p title='Kevn'>'Kevn' 'Kevn'</p>" "<p title='Kevn'>'Kevin' 'Kevin'</p>" -i UTF-8 -H -U
+echo "PASS: quote-apostrophe"
+exit 0
