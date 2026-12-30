@@ -64,6 +64,7 @@ class TextParser {
   int actual;  // actual line
   size_t head; // head position
   size_t token;// begin of token
+  size_t token_trail; // characters before head that are not part of the token
   size_t replacement_end; // position just after the last replaced text
   int state;   // state of automata
   int utf8;    // UTF-8 character encoding
@@ -84,6 +85,7 @@ class TextParser {
   virtual std::string get_word(const std::string &tok);
   virtual int change_token(const char* word);
   void skip_replacement();
+  bool trim_token(const std::string& lead, const std::string& trail);
   void set_url_checking(int check);
   void set_typographic_apostrophe(const std::string& apos);
 
