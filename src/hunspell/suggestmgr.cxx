@@ -1807,10 +1807,10 @@ int SuggestMgr::checkword(const std::string& word,
     if (cpdsuggest >= 1) {
       if (pAMgr->get_compound()) {
         struct hentry* rv2 = nullptr;
-        struct hentry* rule_words_buffer[100] = {};  // buffer for COMPOUND pattern checking
+        RuleWords rule_words_buffer = {};  // buffer for COMPOUND pattern checking
         int info = (cpdsuggest == 1) ? SPELL_COMPOUND_2 : 0;
         AffixScratch scratch;
-        rv = pAMgr->compound_check(word, 0, 0, 100, 0, nullptr, (hentry**)&rule_words_buffer, 0, 1, &info, scratch);  // EXT
+        rv = pAMgr->compound_check(word, 0, 0, 0, nullptr, &rule_words_buffer, 0, 1, &info, scratch);  // EXT
         // TODO filter 3-word or more compound words, as in spell()
         // (it's too slow to call suggest() here for all possible compound words)
         if (rv &&
@@ -1939,8 +1939,8 @@ std::string SuggestMgr::suggest_morph(const std::string& in_w) {
   }
 
   if (pAMgr->get_compound() && result.empty()) {
-    struct hentry* rule_words_buffer[100] = {};  // buffer for COMPOUND pattern checking
-    pAMgr->compound_check_morph(w, 0, 0, 100, 0, nullptr, (hentry**)&rule_words_buffer, 0, result, nullptr, scratch);
+    RuleWords rule_words_buffer = {};  // buffer for COMPOUND pattern checking
+    pAMgr->compound_check_morph(w, 0, 0, 0, nullptr, &rule_words_buffer, 0, result, nullptr, scratch);
   }
 
   line_uniq(result, MSEP_REC);

@@ -1431,11 +1431,10 @@ struct metachar_data {
 };
 
 // do the words so far fit a COMPOUNDRULE or, unless all is set, the start of one?
-int AffixMgr::matches_compound_rule(hentry*** rule_words,
+int AffixMgr::matches_compound_rule(RuleWords** rule_words,
                                     short word_index,
-                                    short maxwordnum,
                                     hentry* stem,
-                                    hentry** rule_words_buffer,
+                                    RuleWords* rule_words_buffer,
                                     char all) {
   int w = 0;
 
@@ -1448,21 +1447,23 @@ int AffixMgr::matches_compound_rule(hentry*** rule_words,
     return 0;
   }
 
-  if (word_index >= maxwordnum) {
+  if (word_index >= MAXCOMPOUNDWORDS) {
     if (w)
       *rule_words = nullptr;
     return 0;
   }
 
+  RuleWords& words = **rule_words;
+
   std::vector<metachar_data> btinfo(1);
 
   size_t bt = 0;
 
-  (*rule_words)[word_index] = stem;
+  words[word_index] = stem;
 
   // has the last word COMPOUNDRULE flag?
   if (stem->alen == 0) {
-    (*rule_words)[word_index] = nullptr;
+    words[word_index] = nullptr;
     if (w)
       *rule_words = nullptr;
     return 0;
@@ -1478,7 +1479,7 @@ int AffixMgr::matches_compound_rule(hentry*** rule_words,
     }
   }
   if (ok == 0) {
-    (*rule_words)[word_index] = nullptr;
+    words[word_index] = nullptr;
     if (w)
       *rule_words = nullptr;
     return 0;
@@ -1500,9 +1501,9 @@ int AffixMgr::matches_compound_rule(hentry*** rule_words,
           btinfo[bt].btpp = pp;
           btinfo[bt].btwp = wp;
           while (wp <= wend) {
-            if (!(*rule_words)[wp] ||
-                !(*rule_words)[wp]->alen ||
-                !has_flag((*rule_words)[wp], i[pp - 2])) {
+            if (!words[wp] ||
+                !words[wp]->alen ||
+                !has_flag(words[wp], i[pp - 2])) {
               ok2 = 0;
               break;
             }
@@ -1519,8 +1520,8 @@ int AffixMgr::matches_compound_rule(hentry*** rule_words,
             break;
         } else {
           ok2 = 1;
-          if (!(*rule_words)[wp] || !(*rule_words)[wp]->alen ||
-              !has_flag((*rule_words)[wp], i[pp])) {
+          if (!words[wp] || !words[wp]->alen ||
+              !has_flag(words[wp], i[pp])) {
             ok = 0;
             break;
           }
@@ -1563,7 +1564,7 @@ int AffixMgr::matches_compound_rule(hentry*** rule_words,
     if (ok && ok2 && (i.size() <= pp))
       return 1;
   }
-  (*rule_words)[word_index] = nullptr;
+  words[word_index] = nullptr;
   if (w)
     *rule_words = nullptr;
   return 0;
@@ -1577,8 +1578,8 @@ bool AffixMgr::completes_cpdrule(hentry* he, AffixScratch& scratch) {
   bool ok = false;
   // several pairs of affixes can lead to the same stem
   if (!cpdrule.refused.count(he)) {
-    hentry** rule_words = cpdrule.rule_words;
-    ok = matches_compound_rule(&rule_words, cpdrule.word_index, cpdrule.maxwordnum, he, nullptr, 1);
+    RuleWords* rule_words = cpdrule.rule_words;
+    ok = matches_compound_rule(&rule_words, cpdrule.word_index, he, nullptr, 1);
     if (!ok)
       cpdrule.refused.insert(he);
   }
@@ -1591,11 +1592,10 @@ bool AffixMgr::completes_cpdrule(hentry* he, AffixScratch& scratch) {
 // several stems, and only some of them may complete a rule, so the rules are checked for each one.
 struct hentry* AffixMgr::cpdrule_affix_check(const std::string& word,
                                              size_t start,
-                                             hentry** rule_words,
+                                             RuleWords* rule_words,
                                              short word_index,
-                                             short maxwordnum,
                                              AffixScratch& scratch) {
-  AffixScratch::CpdRule cpdrule = {rule_words, word_index, maxwordnum, {}};
+  AffixScratch::CpdRule cpdrule = {rule_words, word_index, {}};
   scratch.cpdrule = &cpdrule;
   struct hentry* rv = affix_check(word, start, word.size() - start, scratch, FLAG_NULL, IN_CPD_END);
   scratch.cpdrule = nullptr;
@@ -1606,10 +1606,9 @@ struct hentry* AffixMgr::cpdrule_affix_check(const std::string& word,
 // complete a rule.
 std::string AffixMgr::cpdrule_affix_check_morph(const std::string& word,
                                                 size_t start,
-                                                hentry** rule_words,
-                                                short word_index,
-                                                short maxwordnum) {
-  AffixScratch::CpdRule cpdrule = {rule_words, word_index, maxwordnum, {}};
+                                                RuleWords* rule_words,
+                                                short word_index) {
+  AffixScratch::CpdRule cpdrule = {rule_words, word_index, {}};
   // second_suffix_morph is not keyed by the rule, so these results get a scratch of their own
   AffixScratch scratch;
   scratch.cpdrule = &cpdrule;
@@ -1677,10 +1676,9 @@ void AffixMgr::setcminmax(size_t* cmin, size_t* cmax, const char* word, size_t l
 struct hentry* AffixMgr::compound_check(const std::string& word,
                                         short word_count,
                                         int numsyllable,
-                                        short maxwordnum,
                                         short word_index,
-                                        hentry** rule_words,
-                                        hentry** rule_words_buffer,
+                                        RuleWords* rule_words,
+                                        RuleWords* rule_words_buffer,
                                         char hu_mov_rule,
                                         char is_sug,
                                         int* info,
@@ -1693,13 +1691,13 @@ struct hentry* AffixMgr::compound_check(const std::string& word,
   size_t cmin, cmax;
   int striple = 0, checkedstriple = 0;
   size_t soldi = 0, oldcmin = 0, oldcmax = 0, oldlen = 0;
-  hentry** old_rule_words = rule_words;
+  RuleWords* old_rule_words = rule_words;
   size_t scpd = 0, len = word.size();
 
   TraceCtx* t = trace_on(scratch.trace);
 
   // protect subsequent rule_words[word_index + 1] reads and any recursion
-  if (word_index + 1 >= maxwordnum)
+  if (word_index + 1 >= MAXCOMPOUNDWORDS)
     return nullptr;
 
   int checked_prefix;
@@ -1855,9 +1853,9 @@ struct hentry* AffixMgr::compound_check(const std::string& word,
                    has_flag(stem, compoundmiddle)) ||
                   (!defcpdtable.empty() && onlycpdrule &&
                    ((!rule_words && !word_count &&
-                     matches_compound_rule(&rule_words, word_index, maxwordnum, stem, rule_words_buffer, 0)) ||
+                     matches_compound_rule(&rule_words, word_index, stem, rule_words_buffer, 0)) ||
                     (rule_words &&
-                     matches_compound_rule(&rule_words, word_index, maxwordnum, stem, rule_words_buffer, 0))))) ||
+                     matches_compound_rule(&rule_words, word_index, stem, rule_words_buffer, 0))))) ||
                 (scpd != 0 && checkcpdtable[scpd - 1].cond != FLAG_NULL &&
                  !has_flag(stem, checkcpdtable[scpd - 1].cond)))) {
           stem = stem->next_homonym;
@@ -1951,7 +1949,7 @@ struct hentry* AffixMgr::compound_check(const std::string& word,
 
         // first word is acceptable in compound words?
         if (((stem) &&
-             (checked_prefix || (rule_words && rule_words[word_index]) ||
+             (checked_prefix || (rule_words && (*rule_words)[word_index]) ||
               (compoundflag && has_flag(stem, compoundflag)) ||
               ((old_word_count == 0) && compoundbegin &&
                has_flag(stem, compoundbegin)) ||
@@ -2035,7 +2033,7 @@ struct hentry* AffixMgr::compound_check(const std::string& word,
             while ((stem) && ((needaffix && has_flag(stem, needaffix)) ||
                             !((compoundflag && !rule_words && has_flag(stem, compoundflag)) ||
                               (compoundend && !rule_words && has_flag(stem, compoundend)) ||
-                              (!defcpdtable.empty() && rule_words && matches_compound_rule(&rule_words, word_index + 1, maxwordnum, stem, nullptr, 1))) ||
+                              (!defcpdtable.empty() && rule_words && matches_compound_rule(&rule_words, word_index + 1, stem, nullptr, 1))) ||
                             (scpd != 0 && checkcpdtable[scpd - 1].cond2 != FLAG_NULL &&
                              !has_flag(stem, checkcpdtable[scpd - 1].cond2)))) {
               stem = stem->next_homonym;
@@ -2047,7 +2045,7 @@ struct hentry* AffixMgr::compound_check(const std::string& word,
                 !(info && *info & SPELL_ORIGCAP))
               stem = nullptr;
 
-            if (stem && rule_words && rule_words[word_index + 1])
+            if (stem && rule_words && (*rule_words)[word_index + 1])
               return first_stem;
 
             oldnumsyllable2 = numsyllable;
@@ -2124,7 +2122,7 @@ struct hentry* AffixMgr::compound_check(const std::string& word,
             }
 
             if (!stem && !defcpdtable.empty() && rule_words) {
-              if (i < word.size() && cpdrule_affix_check(word, i, rule_words, word_index + 1, maxwordnum, scratch))
+              if (i < word.size() && cpdrule_affix_check(word, i, rule_words, word_index + 1, scratch))
                 return first_stem;
             }
 
@@ -2235,10 +2233,10 @@ struct hentry* AffixMgr::compound_check(const std::string& word,
             word_count = old_word_count2;
 
             // perhaps second word is a compound word (recursive call)
-            // (only if SPELL_COMPOUND_2 is not set and maxwordnum is not exceeded)
-            if ((!info || !(*info & SPELL_COMPOUND_2)) && word_count + 2 < maxwordnum && word_index + 1 < maxwordnum) {
+            // (only if SPELL_COMPOUND_2 is not set and MAXCOMPOUNDWORDS is not exceeded)
+            if ((!info || !(*info & SPELL_COMPOUND_2)) && word_count + 2 < MAXCOMPOUNDWORDS && word_index + 1 < MAXCOMPOUNDWORDS) {
               stem = compound_check(st.substr(i), word_count + 1,
-                                  numsyllable, maxwordnum, word_index + 1, rule_words, rule_words_buffer, 0,
+                                  numsyllable, word_index + 1, rule_words, rule_words_buffer, 0,
                                   is_sug, info, scratch);
 
               if (stem && !checkcpdtable.empty() && i < word.size() &&
@@ -2335,10 +2333,9 @@ struct hentry* AffixMgr::compound_check(const std::string& word,
 int AffixMgr::compound_check_morph(const std::string& word,
                                    short word_count,
                                    int numsyllable,
-                                   short maxwordnum,
                                    short word_index,
-                                   hentry** rule_words,
-                                   hentry** rule_words_buffer,
+                                   RuleWords* rule_words,
+                                   RuleWords* rule_words_buffer,
                                    char hu_mov_rule,
                                    std::string& result,
                                    const std::string* partresult,
@@ -2350,11 +2347,11 @@ int AffixMgr::compound_check_morph(const std::string& word,
   char ch, affixed = 0;
   int checked_prefix, ok = 0;
   size_t cmin, cmax;
-  hentry** old_rule_words = rule_words;
+  RuleWords* old_rule_words = rule_words;
   size_t len = word.size();
 
   // protect subsequent rule_words[word_index + 1] reads and any recursion
-  if (word_index + 1 >= maxwordnum)
+  if (word_index + 1 >= MAXCOMPOUNDWORDS)
     return 0;
 
   // add a time limit to handle possible
@@ -2441,9 +2438,9 @@ int AffixMgr::compound_check_morph(const std::string& word,
                  has_flag(stem, compoundmiddle)) ||
                 (!defcpdtable.empty() && onlycpdrule &&
                  ((!rule_words && !word_count &&
-                   matches_compound_rule(&rule_words, word_index, maxwordnum, stem, rule_words_buffer, 0)) ||
+                   matches_compound_rule(&rule_words, word_index, stem, rule_words_buffer, 0)) ||
                   (rule_words &&
-                   matches_compound_rule(&rule_words, word_index, maxwordnum, stem, rule_words_buffer, 0))))))) {
+                   matches_compound_rule(&rule_words, word_index, stem, rule_words_buffer, 0))))))) {
         stem = stem->next_homonym;
       }
 
@@ -2565,7 +2562,7 @@ int AffixMgr::compound_check_morph(const std::string& word,
 
       // first word is acceptable in compound words?
       if (((stem) &&
-           (checked_prefix || (rule_words && rule_words[word_index]) || (compoundflag && has_flag(stem, compoundflag)) ||
+           (checked_prefix || (rule_words && (*rule_words)[word_index]) || (compoundflag && has_flag(stem, compoundflag)) ||
             ((old_word_count == 0) && compoundbegin && has_flag(stem, compoundbegin)) ||
             ((old_word_count > 0) && compoundmiddle && has_flag(stem, compoundmiddle))
             // LANG_hu section: spec. Hungarian rule
@@ -2609,11 +2606,11 @@ int AffixMgr::compound_check_morph(const std::string& word,
         while ((stem) && ((needaffix && has_flag(stem, needaffix)) ||
                         !((compoundflag && !rule_words && has_flag(stem, compoundflag)) ||
                           (compoundend && !rule_words && has_flag(stem, compoundend)) ||
-                          (!defcpdtable.empty() && rule_words && matches_compound_rule(&rule_words, word_index + 1, maxwordnum, stem, nullptr, 1))))) {
+                          (!defcpdtable.empty() && rule_words && matches_compound_rule(&rule_words, word_index + 1, stem, nullptr, 1))))) {
           stem = stem->next_homonym;
         }
 
-        if (stem && rule_words && rule_words[word_index + 1]) {
+        if (stem && rule_words && (*rule_words)[word_index + 1]) {
           result.append(presult);
           result.push_back(MSEP_FLD);
           result.append(MORPH_PART);
@@ -2715,7 +2712,7 @@ int AffixMgr::compound_check_morph(const std::string& word,
         }
 
         if (!stem && !defcpdtable.empty() && rule_words) {
-          stem = cpdrule_affix_check(word, i, rule_words, word_index + 1, maxwordnum, scratch);
+          stem = cpdrule_affix_check(word, i, rule_words, word_index + 1, scratch);
           if (stem) {
             std::string m;
             if (compoundflag)
@@ -2723,7 +2720,7 @@ int AffixMgr::compound_check_morph(const std::string& word,
             if (m.empty() && compoundend)
               m = affix_check_morph(word, i, word.size() - i, scratch, compoundend, IN_CPD_END);
             if (m.empty())
-              m = cpdrule_affix_check_morph(word, i, rule_words, word_index + 1, maxwordnum);
+              m = cpdrule_affix_check_morph(word, i, rule_words, word_index + 1);
             result.append(presult);
             if (!m.empty()) {
               result.push_back(MSEP_FLD);
@@ -2838,9 +2835,9 @@ int AffixMgr::compound_check_morph(const std::string& word,
         word_count = old_word_count2;
 
         // perhaps second word is a compound word (recursive call)
-        if ((word_count + 2 < maxwordnum) && (word_index + 1 < maxwordnum) && (ok == 0)) {
+        if ((word_count + 2 < MAXCOMPOUNDWORDS) && (word_index + 1 < MAXCOMPOUNDWORDS) && (ok == 0)) {
           compound_check_morph(word.substr(i), word_count + 1,
-                               numsyllable, maxwordnum, word_index + 1, rule_words, rule_words_buffer, 0,
+                               numsyllable, word_index + 1, rule_words, rule_words_buffer, 0,
                                result, &presult, scratch);
         } else {
           stem = nullptr;

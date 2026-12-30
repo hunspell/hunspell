@@ -1226,7 +1226,7 @@ struct hentry* HunspellImpl::checkword(const std::string& w, int* info, std::str
       }
       // try check compound word
     } else if (pAMgr->get_compound()) {
-      struct hentry* rule_words_buffer[100] = {};  // buffer for COMPOUND pattern checking
+      RuleWords rule_words_buffer = {};  // buffer for COMPOUND pattern checking
 
       // first allow only 2 words in the compound
       int setinfo = SPELL_COMPOUND_2;
@@ -1236,7 +1236,7 @@ struct hentry* HunspellImpl::checkword(const std::string& w, int* info, std::str
         trace(*t, "compound words=2");
       {
         TraceScope compound_depth(trace_on(scratch.trace));
-        he = pAMgr->compound_check(word, 0, 0, 100, 0, nullptr, (hentry**)&rule_words_buffer, 0, 0, &setinfo, scratch);
+        he = pAMgr->compound_check(word, 0, 0, 0, nullptr, &rule_words_buffer, 0, 0, &setinfo, scratch);
       }
       if (info)
         *info = setinfo & ~SPELL_COMPOUND_2;
@@ -1248,7 +1248,7 @@ struct hentry* HunspellImpl::checkword(const std::string& w, int* info, std::str
           trace(*t, "compound words=3+");
         {
           TraceScope compound_depth(trace_on(scratch.trace));
-          he = pAMgr->compound_check(word, 0, 0, 100, 0, nullptr, (hentry**)&rule_words_buffer, 0, 0, info, scratch);
+          he = pAMgr->compound_check(word, 0, 0, 0, nullptr, &rule_words_buffer, 0, 0, info, scratch);
         }
         // accept the compound with 3 or more words only if it is
         // - not a dictionary word with a typo and
@@ -1276,7 +1276,7 @@ struct hentry* HunspellImpl::checkword(const std::string& w, int* info, std::str
       // LANG_hu section: `moving rule' with last dash
       if ((!he) && (langnum == LANG_hu) && (word[len - 1] == '-')) {
         std::string dup(word, 0, len - 1);
-        he = pAMgr->compound_check(dup, -5, 0, 100, 0, nullptr, (hentry**)&rule_words_buffer, 1, 0, info, scratch);
+        he = pAMgr->compound_check(dup, -5, 0, 0, nullptr, &rule_words_buffer, 1, 0, info, scratch);
       }
       // end of LANG specific region
       if (he) {

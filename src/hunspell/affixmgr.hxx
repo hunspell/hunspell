@@ -71,6 +71,7 @@
 #ifndef AFFIXMGR_HXX_
 #define AFFIXMGR_HXX_
 
+#include <array>
 #include <bitset>
 #include <chrono>
 #include <cstdio>
@@ -95,6 +96,12 @@ class PfxEntry;
 class SfxEntry;
 class TraceCtx;
 
+// the most words that a compound can have
+constexpr short MAXCOMPOUNDWORDS = 100;
+
+// the stems of the words of a COMPOUNDRULE compound, by word_index
+using RuleWords = std::array<hentry*, MAXCOMPOUNDWORDS>;
+
 // Reusable scratch tmpwords for the affix-matching path, passed though
 // through compound_check[_morph] -> prefix_check[_*] / suffix_check[_*]
 // -> Pfx/SfxEntry::checkword[_*]. Each slot is owned by the entry
@@ -117,9 +124,8 @@ struct AffixScratch {
   // the compound whose last word is being looked up by its affixes, or null
   // when a stem does not have to complete a COMPOUNDRULE
   struct CpdRule {
-    hentry** rule_words;
+    RuleWords* rule_words;
     short word_index;
-    short maxwordnum;
     // the stems that complete no rule after these words
     std::unordered_set<const hentry*> refused;
   };
@@ -341,34 +347,30 @@ class AffixMgr {
                    SfxEntry* s1,
                    PfxEntry* p2,
                    SfxEntry* s2);
-  int matches_compound_rule(hentry*** rule_words,
+  int matches_compound_rule(RuleWords** rule_words,
                             short word_index,
-                            short maxwordnum,
                             hentry* stem,
-                            hentry** rule_words_buffer,
+                            RuleWords* rule_words_buffer,
                             char all);
   bool completes_cpdrule(hentry* he, AffixScratch& scratch);
   struct hentry* cpdrule_affix_check(const std::string& word,
                                      size_t start,
-                                     hentry** rule_words,
+                                     RuleWords* rule_words,
                                      short word_index,
-                                     short maxwordnum,
                                      AffixScratch& scratch);
   std::string cpdrule_affix_check_morph(const std::string& word,
                                         size_t start,
-                                        hentry** rule_words,
-                                        short word_index,
-                                        short maxwordnum);
+                                        RuleWords* rule_words,
+                                        short word_index);
   int cpdcase_check(const std::string& word, size_t len);
   inline int candidate_check(const std::string& word, AffixScratch& scratch);
   void setcminmax(size_t* cmin, size_t* cmax, const char* word, size_t len);
   struct hentry* compound_check(const std::string& word,
                                 short word_count,
                                 int numsyllable,
-                                short maxwordnum,
                                 short word_index,
-                                hentry** rule_words,
-                                hentry** rule_words_buffer,
+                                RuleWords* rule_words,
+                                RuleWords* rule_words_buffer,
                                 char hu_mov_rule,
                                 char is_sug,
                                 int* info,
@@ -377,10 +379,9 @@ class AffixMgr {
   int compound_check_morph(const std::string& word,
                            short word_count,
                            int numsyllable,
-                           short maxwordnum,
                            short word_index,
-                           hentry** rule_words,
-                           hentry** rule_words_buffer,
+                           RuleWords* rule_words,
+                           RuleWords* rule_words_buffer,
                            char hu_mov_rule,
                            std::string& result,
                            const std::string* partresult,
