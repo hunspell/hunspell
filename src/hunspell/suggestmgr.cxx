@@ -456,23 +456,36 @@ size_t SuggestMgr::mapchars(std::vector<std::string>& wlst,
 
   timelimit = std::chrono::steady_clock::now();
   timer = MINTIMER;
+  // the most changes that fit in the rest of the word, from each position on
+  std::vector<int> most(word.size() + 1, 0);
+  for (size_t wn = word.size(); wn-- > 0;) {
+    most[wn] = most[wn + 1];
+    for (const mapentry& entry : maptable) {
+      if (entry.size() < 2)
+        continue;
+      for (const std::string& from : entry) {
+        if (!from.empty() && word.compare(wn, from.size(), from) == 0)
+          most[wn] = std::max(most[wn], most[wn + from.size()] + 1);
+      }
+    }
+  }
+
   // Words with the fewest changes first. There can be millions of the others, too many to check
   // within the time limit.
-  bool found = true;
-  for (int changes = 1; found && timer; ++changes) {
-    found = map_related(word, candidate, 0, changes, wlst, cpdsuggest,
-                        maptable, &timer, &timelimit, 0);
+  for (int changes = 1; changes <= most[0] && timer; ++changes) {
     candidate.clear();
+    map_related(word, candidate, 0, changes, most, wlst, cpdsuggest,
+                maptable, &timer, &timelimit, 0);
   }
   return wlst.size();
 }
 
 // Check the words with exactly the given number of changes from wn on.
-// Returns false if there is no such word.
-bool SuggestMgr::map_related(const std::string& word,
+void SuggestMgr::map_related(const std::string& word,
                              std::string& candidate,
                              size_t wn,
                              int changes,
+                             const std::vector<int>& most,
                              std::vector<std::string>& wlst,
                              int cpdsuggest,
                              const std::vector<mapentry>& maptable,
@@ -489,18 +502,18 @@ bool SuggestMgr::map_related(const std::string& word,
     candidate.resize(cn);
     if (std::chrono::steady_clock::now() - suggest_start > TIMELIMIT_SUGGESTION_MS)
       *timer = 0;
-    return true;
+    return;
   }
 
-  if (word.size() == wn)
-    return false;
+  // too few places left to change
+  if (changes > most[wn])
+    return;
 
   if (depth > 0x3F00) {
     *timer = 0;
-    return false;
+    return;
   }
 
-  bool found = false;
   for (const mapentry& entry : maptable) {
     for (const std::string& from : entry) {
       if (from.empty() || word.compare(wn, from.size(), from) != 0)
@@ -510,10 +523,10 @@ bool SuggestMgr::map_related(const std::string& word,
           continue;
         candidate.resize(cn);
         candidate.append(to);
-        found |= map_related(word, candidate, wn + from.size(), changes - 1, wlst,
-                             cpdsuggest, maptable, timer, timelimit, depth + 1);
+        map_related(word, candidate, wn + from.size(), changes - 1, most, wlst,
+                    cpdsuggest, maptable, timer, timelimit, depth + 1);
         if (!*timer)
-          return found;
+          return;
       }
     }
   }
@@ -521,9 +534,8 @@ bool SuggestMgr::map_related(const std::string& word,
   // no change here
   candidate.resize(cn);
   candidate.push_back(word[wn]);
-  found |= map_related(word, candidate, wn + 1, changes, wlst, cpdsuggest,
-                       maptable, timer, timelimit, depth + 1);
-  return found;
+  map_related(word, candidate, wn + 1, changes, most, wlst, cpdsuggest,
+              maptable, timer, timelimit, depth + 1);
 }
 
 // suggestions for a typical fault of spelling, that

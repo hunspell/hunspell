@@ -170,10 +170,11 @@ class SuggestMgr {
   size_t movechar_utf(std::vector<std::string>&, const std::vector<w_char>&, int, int&);
 
   size_t mapchars(std::vector<std::string>&, const std::string&, int);
-  bool map_related(const std::string&,
+  void map_related(const std::string&,
                    std::string&,
                    size_t,
                    int changes,
+                   const std::vector<int>& most,
                    std::vector<std::string>& wlst,
                    int,
                    const std::vector<mapentry>&,
