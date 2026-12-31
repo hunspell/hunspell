@@ -204,6 +204,7 @@ gh646.test \
 gh910.test \
 gh686.test \
 gh220.test \
+gh196.test \
 gh688.test \
 latexparser.test \
 typographic-apostrophe.test \
@@ -926,6 +927,13 @@ gh686.html \
 gh220.test \
 gh220.aff \
 gh220.dic \
+gh196.test \
+gh196_en.aff \
+gh196_en.dic \
+gh196_fr.aff \
+gh196_fr.dic \
+gh196_it.aff \
+gh196_it.dic \
 gh688.test \
 gh688_utf.aff \
 gh688_utf.dic \
