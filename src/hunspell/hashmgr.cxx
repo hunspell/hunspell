@@ -363,6 +363,67 @@ int HashMgr::add_word(const std::string& in_word,
     }
   }
 
+  if (loading) {
+    // the same decisions as the bucket walk below, taken from the
+    // load index instead of walking the chain: the walk only acts on
+    // entries of this word with no next homonym, in bucket order, and
+    // then on the bucket tail if it is this word
+    auto& candidates = load_candidates[hp->word];
+    struct hentry* tail = load_tail[i];
+    bool tail_is_candidate =
+        tail && !tail->next_homonym && strcmp(hp->word, tail->word) == 0;
+    std::vector<struct hentry*> checks(candidates);
+    if (tail && !tail_is_candidate && strcmp(hp->word, tail->word) == 0)
+      checks.push_back(tail);
+    for (struct hentry* dp : checks) {
+      if (!onlyupcase) {
+        if ((dp->astr) && has_flag(dp, ONLYUPCASEFLAG)) {
+          release_flags(dp->astr, dp->var & H_OPT_OWNFLAGS);
+          dp->astr = hp->astr;
+          dp->alen = hp->alen;
+          dp->var &= ~H_OPT_OWNFLAGS;
+          dp->var |= (hp->var & H_OPT_OWNFLAGS);
+          arena_free(hp);
+          candidates.erase(
+              std::remove_if(candidates.begin(), candidates.end(),
+                             [](struct hentry* e) { return e->next_homonym; }),
+              candidates.end());
+          delete desc_copy;
+          delete word_copy;
+          return 0;
+        } else if (same_entry_without_flags(dp, hp)) {
+          release_flags(hp->astr, hp->var & H_OPT_OWNFLAGS);
+          arena_free(hp);
+          candidates.erase(
+              std::remove_if(candidates.begin(), candidates.end(),
+                             [](struct hentry* e) { return e->next_homonym; }),
+              candidates.end());
+          delete desc_copy;
+          delete word_copy;
+          return 0;
+        } else {
+          dp->next_homonym = hp;
+        }
+      } else {
+        upcasehomonym = true;
+      }
+    }
+    if (!upcasehomonym) {
+      if (tail)
+        tail->next = hp;
+      else
+        tableptr[i] = hp;
+      load_tail[i] = hp;
+      candidates.assign(1, hp);
+    } else {
+      release_flags(hp->astr, hp->var & H_OPT_OWNFLAGS);
+      arena_free(hp);
+    }
+    delete desc_copy;
+    delete word_copy;
+    return 0;
+  }
+
   struct hentry* dp = tableptr[i];
   if (!dp) {
     tableptr[i] = hp;
@@ -712,6 +773,24 @@ int HashMgr::load_tables(const char* tpath, const char* key) {
   // allocate the hash table
   tableptr.resize(tablesize, nullptr);
 
+  // index the buckets for the bulk load; dropped before returning
+  load_tail.assign(tableptr.size(), nullptr);
+  for (size_t b = 0; b < tableptr.size(); b++) {
+    for (struct hentry* dp = tableptr[b]; dp; dp = dp->next) {
+      load_tail[b] = dp;
+      if (!dp->next_homonym)
+        load_candidates[dp->word].push_back(dp);
+    }
+  }
+  loading = true;
+  auto drop_load_index = [this]() {
+    loading = false;
+    load_tail.clear();
+    load_tail.shrink_to_fit();
+    load_candidates.clear();
+    load_candidates.rehash(0);
+  };
+
   // loop through all words on much list and add to hash
   // table and create word and affix strings
 
@@ -799,6 +878,7 @@ int HashMgr::load_tables(const char* tpath, const char* key) {
     bool own = false;
     if (add_word(ts, wcl, flags, al, dp_str, false, captype, own) ||
         add_hidden_capitalized_word(ts, wcl, flags, al, dp_str, captype)) {
+      drop_load_index();
       delete dict;
       return 5;
     }
@@ -812,6 +892,7 @@ int HashMgr::load_tables(const char* tpath, const char* key) {
     ret = 3;
   }
 
+  drop_load_index();
   delete dict;
   return ret;
 }
