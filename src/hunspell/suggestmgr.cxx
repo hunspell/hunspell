@@ -495,12 +495,13 @@ void SuggestMgr::map_related(const std::string& word,
   const size_t cn = candidate.size();
   if (changes == 0) {
     candidate.append(word, wn, std::string::npos);
-    if (candidate != word && wlst.size() < maxSug &&
+    if (candidate != word &&
         std::find(wlst.begin(), wlst.end(), candidate) == wlst.end() &&
         checkword(candidate, cpdsuggest, timer, timelimit))
       wlst.push_back(candidate);
     candidate.resize(cn);
-    if (std::chrono::steady_clock::now() - suggest_start > TIMELIMIT_SUGGESTION_MS)
+    if (wlst.size() >= maxSug ||
+        std::chrono::steady_clock::now() - suggest_start > TIMELIMIT_SUGGESTION_MS)
       *timer = 0;
     return;
   }
