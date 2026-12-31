@@ -169,17 +169,18 @@ class SuggestMgr {
   size_t longswapchar_utf(std::vector<std::string>&, const std::vector<w_char>&, int, int&);
   size_t movechar_utf(std::vector<std::string>&, const std::vector<w_char>&, int, int&);
 
-  size_t mapchars(std::vector<std::string>&, const std::string&, int, int&);
-  size_t map_related(const std::string&,
-                     std::string&,
-                     size_t,
-                     std::vector<std::string>& wlst,
-                     int,
-                     const std::vector<mapentry>&,
-                     int*,
-                     std::chrono::steady_clock::time_point*,
-                     int depth,
-                     int& info);
+  size_t mapchars(std::vector<std::string>&, const std::string&, int);
+  void map_related(const std::string&,
+                   std::string&,
+                   size_t,
+                   int changes,
+                   const std::vector<int>& most,
+                   std::vector<std::string>& wlst,
+                   int,
+                   const std::vector<mapentry>&,
+                   int*,
+                   std::chrono::steady_clock::time_point*,
+                   int depth);
   int ngram(int n, const std::vector<w_char>& su1,
             const std::vector<w_char>& su2, int opt,
             int floor = INT_MIN);
