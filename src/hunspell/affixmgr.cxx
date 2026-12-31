@@ -96,22 +96,27 @@ namespace {
    public:
     explicit DistinctRecords(char breakchar) : sep(breakchar) {}
 
-    // add each record of add that is not held already
+    // add each record of add that is not held already, up to the
+    // MAXMORPHRESULT ceiling on the joined result
     void append(const std::string& add) {
       size_t pos = 0;
-      while (pos < add.size()) {
+      while (pos < add.size() && !full()) {
         size_t end = add.find(sep, pos);
         size_t len = (end == std::string::npos ? add.size() : end) - pos;
         if (len) {
           std::string record(add, pos, len);
-          if (seen.insert(record).second)
+          if (seen.insert(record).second) {
+            total += record.size() + 1;
             records.push_back(std::move(record));
+          }
         }
         if (end == std::string::npos)
           break;
         pos = end + 1;
       }
     }
+
+    bool full() const { return total > MAXMORPHRESULT; }
 
     // the records joined back into one string, each one terminated by breakchar
     std::string join() const {
@@ -127,6 +132,7 @@ namespace {
     std::vector<std::string> records;
     // the same records again, to answer "have I seen this one" without a walk over records
     std::unordered_set<std::string> seen;
+    size_t total = 0;
     char sep;
   };
 }
@@ -1165,7 +1171,7 @@ std::string AffixMgr::prefix_check_morph(const std::string& word,
 
   // first handle the special case of 0 length prefixes
   PfxEntry* pe = pStart[0];
-  while (pe) {
+  while (pe && !result.full()) {
     std::string st = pe->check_morph(word, start, len, in_compound, needflag, scratch);
     if (!st.empty()) {
       result.append(st);
@@ -1177,7 +1183,7 @@ std::string AffixMgr::prefix_check_morph(const std::string& word,
   unsigned char sp = word[start];
   PfxEntry* pptr = pStart[sp];
 
-  while (pptr) {
+  while (pptr && !result.full()) {
     if (isSubset(pptr->getKey(), word.c_str() + start)) {
       std::string st = pptr->check_morph(word, start, len, in_compound, needflag, scratch);
       if (!st.empty()) {
@@ -1213,7 +1219,7 @@ std::string AffixMgr::prefix_check_twosfx_morph(const std::string& word,
 
   // first handle the special case of 0 length prefixes
   PfxEntry* pe = pStart[0];
-  while (pe) {
+  while (pe && !result.full()) {
     std::string st = pe->check_twosfx_morph(word, start, len, in_compound, needflag, scratch);
     if (!st.empty()) {
       result.append(st);
@@ -1225,7 +1231,7 @@ std::string AffixMgr::prefix_check_twosfx_morph(const std::string& word,
   unsigned char sp = word[start];
   PfxEntry* pptr = pStart[sp];
 
-  while (pptr) {
+  while (pptr && !result.full()) {
     if (isSubset(pptr->getKey(), word.c_str() + start)) {
       std::string st = pptr->check_twosfx_morph(word, start, len, in_compound, needflag, scratch);
       if (!st.empty()) {
@@ -3115,7 +3121,7 @@ std::string AffixMgr::suffix_check_twosfx_morph(const std::string& word,
 
   // first handle the special case of 0 length suffixes
   SfxEntry* se = sStart[0];
-  while (se) {
+  while (se && !result.full()) {
     if (contclasses[se->getFlag()]) {
       std::string st = se->check_twosfx_morph(word, start, len, sfxopts, ppfx, needflag, scratch);
       if (!st.empty()) {
@@ -3145,7 +3151,7 @@ std::string AffixMgr::suffix_check_twosfx_morph(const std::string& word,
   unsigned char sp = word[start + len - 1];
   SfxEntry* sptr = sStart[sp];
 
-  while (sptr) {
+  while (sptr && !result.full()) {
     if (isRevSubset(sptr->getKey(), word.c_str() + start + len - 1, len)) {
       if (contclasses[sptr->getFlag()]) {
         std::string st = sptr->check_twosfx_morph(word, start, len, sfxopts, ppfx, needflag, scratch);
@@ -3195,7 +3201,7 @@ std::string AffixMgr::suffix_check_morph(const std::string& word,
       if (suffix_applicable(ppfx, se, cclass, in_compound, nullptr))
         rv = se->checkword(word, start, len, sfxopts, ppfx, cclass,
                            needflag, FLAG_NULL, scratch);
-      while (rv) {
+      while (rv && result.size() <= MAXMORPHRESULT) {
         if (ppfx) {
           if (ppfx->getMorph()) {
             result.append(ppfx->getMorph());
@@ -3234,7 +3240,7 @@ std::string AffixMgr::suffix_check_morph(const std::string& word,
       if (suffix_applicable(ppfx, sptr, cclass, in_compound, nullptr))
         rv = sptr->checkword(word, start, len, sfxopts, ppfx, cclass,
                              needflag, FLAG_NULL, scratch);
-      while (rv) {
+      while (rv && result.size() <= MAXMORPHRESULT) {
         if (ppfx) {
           if (ppfx->getMorph()) {
             result.append(ppfx->getMorph());
@@ -3368,7 +3374,8 @@ std::string AffixMgr::affix_check_morph(const std::string& word,
   }
 
   // if still not found check all suffixes
-  st = suffix_check_morph(word, start, len, 0, nullptr, scratch, '\0', needflag, in_compound);
+  st = result.full() ? std::string()
+                     : suffix_check_morph(word, start, len, 0, nullptr, scratch, '\0', needflag, in_compound);
   if (!st.empty()) {
     result.append(st);
   }
@@ -3377,13 +3384,15 @@ std::string AffixMgr::affix_check_morph(const std::string& word,
     sfx = nullptr;
     pfx = nullptr;
     // if still not found check all two-level suffixes
-    st = suffix_check_twosfx_morph(word, start, len, 0, nullptr, scratch, needflag);
+    st = result.full() ? std::string()
+                       : suffix_check_twosfx_morph(word, start, len, 0, nullptr, scratch, needflag);
     if (!st.empty()) {
       result.append(st);
     }
 
     // if still not found check all two-level suffixes
-    st = prefix_check_twosfx_morph(word, start, len, IN_CPD_NOT, scratch, needflag);
+    st = result.full() ? std::string()
+                       : prefix_check_twosfx_morph(word, start, len, IN_CPD_NOT, scratch, needflag);
     if (!st.empty()) {
       result.append(st);
     }

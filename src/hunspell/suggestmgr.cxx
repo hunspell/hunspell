@@ -1917,7 +1917,7 @@ std::string SuggestMgr::suggest_morph(const std::string& in_w) {
 
   rv = pAMgr->lookup(w.c_str(), w.size());
 
-  while (rv) {
+  while (rv && result.size() <= MAXMORPHRESULT) {
     if ((!rv->astr) ||
         !(has_flag(rv, pAMgr->get_forbiddenword()) ||
           has_flag(rv, pAMgr->get_needaffix()) ||
@@ -1933,9 +1933,11 @@ std::string SuggestMgr::suggest_morph(const std::string& in_w) {
   }
 
   AffixScratch scratch;
-  std::string st = pAMgr->affix_check_morph(w, 0, w.size(), scratch);
-  if (!st.empty()) {
-    result.append(st);
+  std::string st = result.size() > MAXMORPHRESULT
+                       ? std::string()
+                       : pAMgr->affix_check_morph(w, 0, w.size(), scratch);
+  if (!st.empty() && result.size() <= MAXMORPHRESULT) {
+    result.append(st, 0, MAXMORPHRESULT + 1 - result.size());
   }
 
   if (pAMgr->get_compound() && result.empty()) {
