@@ -18,6 +18,16 @@ target_include_directories(hunspell PUBLIC
   $<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/src/hunspell>
   $<INSTALL_INTERFACE:${CMAKE_INSTALL_INCLUDEDIR}/hunspell>)
 target_compile_definitions(hunspell PRIVATE BUILDING_LIBHUNSPELL)
+
+option(HUNSPELL_BOUNDS_CHECKS "Check the bounds of strings and vectors at run time" ON)
+if(HUNSPELL_BOUNDS_CHECKS)
+  # for libstdc++, libc++ and MSVC, older versions ignore them
+  target_compile_definitions(hunspell PRIVATE
+    _GLIBCXX_ASSERTIONS
+    _LIBCPP_HARDENING_MODE=_LIBCPP_HARDENING_MODE_FAST
+    _MSVC_STL_HARDENING=1)
+endif()
+
 if(NOT BUILD_SHARED_LIBS)
   target_compile_definitions(hunspell PUBLIC HUNSPELL_STATIC)
 endif()

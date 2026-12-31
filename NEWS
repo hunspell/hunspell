@@ -4,6 +4,10 @@ XXXX-XX-XX: Hunspell 1.7.7 release:
     hunspell-unmunch (#596)
   - New configure option --disable-tools-prefix to install those tools
     under their old names
+  - The library and the tools check the bounds of strings and vectors at
+    run time and stop at an access outside of them. New configure option
+    --disable-bounds-checks and CMake option HUNSPELL_BOUNDS_CHECKS=OFF
+    to build without these checks
 
 2026-10-26: Hunspell 1.7.6 release:
   - add, add_with_flags, add_with_affix and remove apply the dictionary's
