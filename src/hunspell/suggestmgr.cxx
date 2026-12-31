@@ -226,10 +226,12 @@ bool SuggestMgr::suggest(std::vector<std::string>& slst,
   // - the second one with 2-word compounding,
   // - the third one with 3-or-more-word compounding
   // Run second and third loops only if:
+  // - the dictionary has compounding
   // - no ~good suggestion in the first loop
   // - not for testing compound words with 3 or more words (test_simplesug == false)
   int info = 0;
-  for (int cpdsuggest = 0; cpdsuggest < 3 && nocompoundtwowords == 0; cpdsuggest++) {
+  const int loops = pAMgr && pAMgr->get_compound() ? 3 : 1;
+  for (int cpdsuggest = 0; cpdsuggest < loops && nocompoundtwowords == 0; cpdsuggest++) {
 
     // limit compound suggestion
     if (cpdsuggest > 0)
