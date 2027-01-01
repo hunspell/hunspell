@@ -65,6 +65,7 @@ class LIBHUNSPELL_DLL_EXPORTED Hunzip {
   std::string filename;
   std::ifstream fin;
   int bufsiz, lastbit, inc, inbits, outc;
+  bool failed;              // the file is damaged or the password is bad
   std::vector<bit> dec;     // code table
   char in[BUFSIZE];         // input buffer
   char out[BUFSIZE + 1];    // Huffman-decoded buffer
@@ -78,6 +79,7 @@ class LIBHUNSPELL_DLL_EXPORTED Hunzip {
   Hunzip(const Hunzip&) = delete;
   Hunzip& operator=(const Hunzip&) = delete;
   ~Hunzip();
+  bool has_failed() const { return failed; }
   bool is_open();
   bool getline(std::string& dest);
 };

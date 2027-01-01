@@ -1,0 +1,48 @@
+#!/bin/sh
+# hunzip fails for a file that it can't decompress, and restores a file of one byte or less.
+DIR="$(dirname "$0")"
+SRCDIR="$(cd "$DIR" && pwd)"
+HZIP="${HZIP:-$SRCDIR/../src/tools/hzip}"
+HUNZIP="${HUNZIP:-$SRCDIR/../src/tools/hunzip}"
+LIBTOOL="${LIBTOOL:-$DIR/../libtool}"
+CR=$(printf "\r")
+
+WORK=$(mktemp -d) || exit 1
+trap 'rm -rf "$WORK"' EXIT
+
+must_fail() {
+    name=$1
+    shift
+    if $LIBTOOL --mode=execute "$HUNZIP" "$@" >/dev/null 2>&1; then
+        echo "FAIL: hunzip accepted $name"
+        exit 1
+    fi
+}
+
+must_restore() {
+    $LIBTOOL --mode=execute "$HZIP" "$WORK/$1" || exit 1
+    if ! $LIBTOOL --mode=execute "$HUNZIP" "$WORK/$1.hz" >"$WORK/out"; then
+        echo "FAIL: hunzip rejected $1"
+        exit 1
+    fi
+    tr -d "$CR" <"$WORK/out" | cmp - "$WORK/$1" || exit 1
+}
+
+: >"$WORK/empty"
+printf 'a' >"$WORK/letter"
+printf '\n' >"$WORK/newline"
+printf 'hello\nworld\n' >"$WORK/words"
+must_restore empty
+must_restore letter
+must_restore newline
+must_restore words
+
+must_fail "a missing file" "$WORK/missing.hz"
+must_fail "a file in another format" "$WORK/words"
+head -c 8 "$WORK/words.hz" >"$WORK/short.hz"
+must_fail "a truncated file" "$WORK/short.hz"
+$LIBTOOL --mode=execute "$HZIP" -P secret "$WORK/words" || exit 1
+must_fail "a bad password" "$WORK/words.hz" wrong
+
+echo "PASS: hunzip-status"
+exit 0

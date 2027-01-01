@@ -51,10 +51,13 @@ int main(int argc, char** argv) {
     return 1;
   }
   Hunzip h(argv[1], (argc > 2) ? argv[2] : nullptr);
-  if (!h.is_open())
-    return 0;
+  if (!h.is_open()) {
+    if (!h.has_failed())
+      fprintf(stderr, MSG_OPEN, argv[1]);
+    return 1;
+  }
   std::string s;
   while (h.getline(s))
     printf("%s", s.c_str());
-  return 0;
+  return h.has_failed() ? 1 : 0;
 }

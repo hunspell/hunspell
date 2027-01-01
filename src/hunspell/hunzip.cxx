@@ -52,11 +52,12 @@
 
 int Hunzip::fail(const char* err, const std::string& par) {
   fprintf(stderr, err, par.c_str());
+  failed = true;
   return -1;
 }
 
 Hunzip::Hunzip(const char* file, const char* key)
-    : bufsiz(0), lastbit(0), inc(0), inbits(0), outc(0) {
+    : bufsiz(0), lastbit(0), inc(0), inbits(0), outc(0), failed(false) {
   in[0] = out[0] = line[0] = '\0';
   filename = file;
   if (getcode(key) == -1)
@@ -201,7 +202,8 @@ int Hunzip::getbuf() {
 }
 
 bool Hunzip::is_open() {
-  return bufsiz > 0;
+  // 0 is a file without any text
+  return bufsiz >= 0;
 }
 
 bool Hunzip::getline(std::string& dest) {
@@ -253,16 +255,20 @@ bool Hunzip::getline(std::string& dest) {
   if (right) {
     size_t prev_len = strlen(line);
     size_t n = right + 1;
-    if (prev_len < n || l + n >= BUFSIZE)
+    if (prev_len < n || l + n >= BUFSIZE) {
+      fail(MSG_FORMAT, filename);
       return false;
+    }
     strcpy(linebuf + l - 1, line + prev_len - n);
   } else {
     linebuf[l] = '\0';
   }
 
   // copy into line with left-offset from previous line preserved
-  if (left + strlen(linebuf) >= sizeof(line))
+  if (left + strlen(linebuf) >= sizeof(line)) {
+    fail(MSG_FORMAT, filename);
     return false;
+  }
   strcpy(line + left, linebuf);
   dest.assign(line);
   return true;
