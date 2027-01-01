@@ -642,7 +642,12 @@ static std::string to_dic_enc(const std::string& word, const char* enc, bool* fa
   // dictionaries)
   if (strcmp(enc, "UTF-8") != 0)
     mystrrep(buf, io_apos, "'");
-  return chenc(buf, io_enc, enc, nullptr, failed);
+  if (buf.find('&') == std::string::npos)
+    return chenc(buf, io_enc, enc, nullptr, failed);
+  // the parsers keep entities such as &eacute; in the word; look up the letters
+  buf = chenc(buf, io_enc, "UTF-8", nullptr, failed);
+  TextParser::decode_latin1(buf);
+  return chenc(buf, "UTF-8", enc, nullptr, failed);
 }
 
 // check words in the dictionaries (and set first checked dictionary)

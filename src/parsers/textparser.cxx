@@ -51,12 +51,16 @@ using namespace std;
 
 // ISO-8859-1 HTML character entities
 
+// the letters of U+00C0..U+00FF in order, nullptr for the signs among them
 static const char* LATIN1[] = {
-    "&Agrave;", "&Atilde;", "&Aring;",  "&AElig;",  "&Egrave;", "&Ecirc;",
-    "&Igrave;", "&Iuml;",   "&ETH;",    "&Ntilde;", "&Ograve;", "&Oslash;",
-    "&Ugrave;", "&THORN;",  "&agrave;", "&atilde;", "&aring;",  "&aelig;",
-    "&egrave;", "&ecirc;",  "&igrave;", "&iuml;",   "&eth;",    "&ntilde;",
-    "&ograve;", "&oslash;", "&ugrave;", "&thorn;",  "&yuml;"};
+    "&Agrave;", "&Aacute;", "&Acirc;", "&Atilde;", "&Auml;", "&Aring;", "&AElig;", "&Ccedil;",
+    "&Egrave;", "&Eacute;", "&Ecirc;", "&Euml;", "&Igrave;", "&Iacute;", "&Icirc;", "&Iuml;",
+    "&ETH;", "&Ntilde;", "&Ograve;", "&Oacute;", "&Ocirc;", "&Otilde;", "&Ouml;", nullptr,
+    "&Oslash;", "&Ugrave;", "&Uacute;", "&Ucirc;", "&Uuml;", "&Yacute;", "&THORN;", "&szlig;",
+    "&agrave;", "&aacute;", "&acirc;", "&atilde;", "&auml;", "&aring;", "&aelig;", "&ccedil;",
+    "&egrave;", "&eacute;", "&ecirc;", "&euml;", "&igrave;", "&iacute;", "&icirc;", "&iuml;",
+    "&eth;", "&ntilde;", "&ograve;", "&oacute;", "&ocirc;", "&otilde;", "&ouml;", nullptr,
+    "&oslash;", "&ugrave;", "&uacute;", "&ucirc;", "&uuml;", "&yacute;", "&thorn;", "&yuml;"};
 
 #define LATIN1_LEN (sizeof(LATIN1) / sizeof(char*))
 
@@ -107,12 +111,26 @@ bool TextParser::is_typographic_apostrophe_in_word(size_t pos) {
 const char* TextParser::get_latin1(const char* s) {
   if (s[0] == '&') {
     unsigned int i = 0;
-    while ((i < LATIN1_LEN) && strncmp(LATIN1[i], s, strlen(LATIN1[i])) != 0)
+    while ((i < LATIN1_LEN) &&
+           (!LATIN1[i] || strncmp(LATIN1[i], s, strlen(LATIN1[i])) != 0))
       i++;
     if (i != LATIN1_LEN)
       return LATIN1[i];
   }
   return nullptr;
+}
+
+void TextParser::decode_latin1(std::string& word) {
+  for (size_t pos = word.find('&'); pos != std::string::npos;
+       pos = word.find('&', pos + 1)) {
+    for (unsigned int i = 0; i < LATIN1_LEN; ++i) {
+      if (LATIN1[i] && word.compare(pos, strlen(LATIN1[i]), LATIN1[i]) == 0) {
+        const char u8[] = {'\xc3', static_cast<char>(0x80 + i), '\0'};
+        word.replace(pos, strlen(LATIN1[i]), u8);
+        break;
+      }
+    }
+  }
 }
 
 void TextParser::init(const char* wordchars) {
