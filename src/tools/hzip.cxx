@@ -147,6 +147,12 @@ int get_freqdata(struct item*** dest, FILE* f, unsigned short* termword) {
 
 void get_codetable(struct item** l, int n, char** table) {
   int i;
+  /* the terminal sequence alone still needs a code of one bit */
+  if (n == 1) {
+    table[CODELEN] = (char*)malloc(2);
+    strcpy(table[CODELEN], "1");
+    return;
+  }
   while (n > 1) {
     int min = 0;
     int mi2 = 1;

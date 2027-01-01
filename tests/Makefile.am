@@ -27,6 +27,7 @@ AM_TESTS_ENVIRONMENT = export HUNSPELL=$(top_builddir)/src/tools/hunspell; \
                        export ANALYZE=$(top_builddir)/src/tools/hunspell-analyze; \
                        export CHMORPH=$(top_builddir)/src/tools/hunspell-chmorph; \
                        export HZIP=$(top_builddir)/src/tools/hzip; \
+                       export HUNZIP=$(top_builddir)/src/tools/hunzip; \
                        export LIBTOOL="$(LIBTOOL)";
 DIC_LOG_COMPILER = $(top_srcdir)/tests/test.sh
 
@@ -194,6 +195,7 @@ gh-hunzip-overflow.test \
 hzip-short.test \
 hzip-boundary.test \
 hzip-empty-key.test \
+hunzip-status.test \
 first-field.test \
 url-markup.test \
 bare-ampersand.test \
@@ -873,6 +875,7 @@ hzip-boundary.aff \
 hzip-boundary.dic.hz \
 hzip-boundary.test \
 hzip-empty-key.test \
+hunzip-status.test \
 first-field.test \
 url-markup.test \
 bare-ampersand.test \
