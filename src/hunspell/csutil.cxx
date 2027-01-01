@@ -274,7 +274,7 @@ void mychomp(std::string& s) {
   size_t newsize = k;
   if ((k > 0) && ((s[k - 1] == '\r') || (s[k - 1] == '\n')))
     --newsize;
-  if ((k > 1) && (s[k - 2] == '\r'))
+  if ((k > 1) && (s[k - 1] == '\n') && (s[k - 2] == '\r'))
     --newsize;
   s.resize(newsize);
 }
