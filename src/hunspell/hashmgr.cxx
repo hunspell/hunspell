@@ -254,7 +254,7 @@ int HashMgr::add_word(const std::string& in_word,
     hp->var |= H_OPT;
     if (!aliasm.empty()) {
       hp->var |= H_OPT_ALIASM;
-      store_pointer(hpw + word->size() + 1, get_aliasm(atoi(desc->c_str())));
+      store_pointer(hpw + word->size() + 1, get_aliasm(saturating_atoi(desc->c_str())));
     } else {
       strcpy(hpw + word->size() + 1, desc->c_str());
     }
@@ -688,7 +688,7 @@ int HashMgr::load_tables(const char* tpath, const char* key) {
     ts.erase(0, 3);
   }
 
-  int tablesize = atoi(ts.c_str());
+  int tablesize = saturating_atoi(ts.c_str());
 
   const int nExtra = 5 + USERWORD;
 #if !defined(FUZZING_BUILD_MODE_UNSAFE_FOR_PRODUCTION)
@@ -776,7 +776,7 @@ int HashMgr::load_tables(const char* tpath, const char* key) {
       std::string ap(ts.substr(ap_pos + 1));
       ts.resize(ap_pos);
       if (!aliasf.empty()) {
-        int index = atoi(ap.c_str());
+        int index = saturating_atoi(ap.c_str());
         al = get_aliasf(index, &flags, dict);
         if (!al) {
           HUNSPELL_WARNING(stderr, "error: line %d: bad flag vector alias\n",
@@ -869,7 +869,7 @@ size_t HashMgr::decode_flags(unsigned short** result, const std::string& flags, 
       const char* src = flags.c_str();
       for (size_t p = 0; p < flags.size(); ++p) {
         if (flags[p] == ',') {
-          int i = atoi(src);
+          int i = saturating_atoi(src);
           if ((i > std::numeric_limits<unsigned short>::max() || i < 0) && af != nullptr) {
             HUNSPELL_WARNING(
                 stderr, "error: line %d: flag id %d is out of range\n",
@@ -884,7 +884,7 @@ size_t HashMgr::decode_flags(unsigned short** result, const std::string& flags, 
           dest++;
         }
       }
-      int i = atoi(src);
+      int i = saturating_atoi(src);
       if ((i > std::numeric_limits<unsigned short>::max() || i < 0) && af) {
         HUNSPELL_WARNING(stderr,
                          "error: line %d: flag id %d is out of range\n",
@@ -950,7 +950,7 @@ bool HashMgr::decode_flags(std::vector<unsigned short>& result, const std::strin
       const char* src = flags.c_str();
       for (const char* p = src; *p; p++) {
         if (*p == ',') {
-          int i = atoi(src);
+          int i = saturating_atoi(src);
           if (i > std::numeric_limits<unsigned short>::max() || i < 0) {
             HUNSPELL_WARNING(
                 stderr, "error: line %d: flag id %d is out of range\n",
@@ -964,7 +964,7 @@ bool HashMgr::decode_flags(std::vector<unsigned short>& result, const std::strin
           src = p + 1;
         }
       }
-      int i = atoi(src);
+      int i = saturating_atoi(src);
       if (i > std::numeric_limits<unsigned short>::max() || i < 0) {
         HUNSPELL_WARNING(stderr,
                          "error: line %d: flag id %d is out of range\n",
@@ -1009,7 +1009,7 @@ unsigned short HashMgr::decode_flag(const std::string& f) const {
         s = ((unsigned short)((unsigned char)f[0]) << 8) | ((unsigned short)((unsigned char)f[1]));
       break;
     case FLAG_NUM:
-      i = atoi(f.c_str());
+      i = saturating_atoi(f.c_str());
       if (i > std::numeric_limits<unsigned short>::max() || i < 0) {
         HUNSPELL_WARNING(stderr, "error: flag id %d is out of range\n", i);
         i = 0;
@@ -1185,7 +1185,7 @@ bool HashMgr::parse_aliasf(const std::string& line, FileMgr* af) {
         break;
       }
       case 1: {
-        numaliasf = atoi(std::string(start_piece, iter).c_str());
+        numaliasf = saturating_atoi(std::string(start_piece, iter).c_str());
         if (numaliasf < 1) {
           aliasf.clear();
           aliasflen.clear();
@@ -1293,7 +1293,7 @@ bool HashMgr::parse_aliasm(const std::string& line, FileMgr* af) {
         break;
       }
       case 1: {
-        numaliasm = atoi(std::string(start_piece, iter).c_str());
+        numaliasm = saturating_atoi(std::string(start_piece, iter).c_str());
         if (numaliasm < 1) {
           HUNSPELL_WARNING(stderr, "error: line %d: bad entry number\n",
                            af->getlinenum());
@@ -1400,7 +1400,7 @@ bool HashMgr::parse_reptable(const std::string& line, FileMgr* af) {
         break;
       }
       case 1: {
-        numrep = atoi(std::string(start_piece, iter).c_str());
+        numrep = saturating_atoi(std::string(start_piece, iter).c_str());
         if (numrep < 1) {
           HUNSPELL_WARNING(stderr, "error: line %d: incorrect entry number\n",
                            af->getlinenum());

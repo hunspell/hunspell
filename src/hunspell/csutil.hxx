@@ -158,6 +158,10 @@ LIBHUNSPELL_DLL_EXPORTED void mychomp(std::string& s);
 LIBHUNSPELL_DLL_EXPORTED std::string::const_iterator mystrsep(const std::string &str,
                                                               std::string::const_iterator& start);
 
+// atoi() is undefined for a number that doesn't fit in an int, this gives
+// INT_MAX or INT_MIN then
+int saturating_atoi(const char* s);
+
 // replace pat by rep in word and return word
 LIBHUNSPELL_DLL_EXPORTED std::string& mystrrep(std::string& str,
                                                const std::string& search,

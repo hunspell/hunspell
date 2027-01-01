@@ -1,0 +1,5 @@
+# 4294967297 is not flag 1
+FLAG num
+
+SFX 1 Y 1
+SFX 1 0 s .

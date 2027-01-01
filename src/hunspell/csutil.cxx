@@ -70,6 +70,7 @@
 
 #include <algorithm>
 #include <assert.h>
+#include <climits>
 #include <cstdlib>
 #include <cstring>
 #include <cstdio>
@@ -266,6 +267,13 @@ std::string::const_iterator mystrsep(const std::string &str,
 
   start = dp;
   return sp;
+}
+
+int saturating_atoi(const char* s) {
+  const long long n = strtoll(s, nullptr, 10);
+  if (n > INT_MAX)
+    return INT_MAX;
+  return n < INT_MIN ? INT_MIN : (int)n;
 }
 
 // remove cross-platform text line end characters
