@@ -8,8 +8,9 @@ msgstr ""
 "Project-Id-Version: hunspell 1.7.1\n"
 "Report-Msgid-Bugs-To: https://github.com/hunspell/hunspell/issues\n"
 "POT-Creation-Date: 2026-09-30 08:46+0000\n"
-"PO-Revision-Date: 2022-11-02 08:35+0000\n"
-"Last-Translator: Temuri Doghonadze <temuri.doghonadze@gmail.com>\n"
+"PO-Revision-Date: 2027-01-02 06:12+0000\n"
+"Last-Translator: Temuri Doghonadze "
+"<norwayfun@users.noreply.hosted.weblate.org>\n"
 "Language-Team: Georgian <https://hosted.weblate.org/projects/hunspell/"
 "translations/ka/>\n"
 "Language: ka\n"
@@ -17,7 +18,7 @@ msgstr ""
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
 "Plural-Forms: nplurals=2; plural=n != 1;\n"
-"X-Generator: Weblate 4.14.2-dev\n"
+"X-Generator: Weblate 2027.1.0.dev0\n"
 
 #: src/tools/hunspell.cxx:282 src/tools/hunspell.cxx:402
 #, c-format
@@ -30,10 +31,9 @@ msgid "error - iconv: %s -> %s\n"
 msgstr "შეცდომა - iconv: %s -> %s\n"
 
 #: src/tools/hunspell.cxx:342 src/tools/hunspell.cxx:364
-#, fuzzy, c-format
-#| msgid "error - iconv_open: %s -> %s\n"
+#, c-format
 msgid "error - iconv_open: %s -> UTF-8\n"
-msgstr "შეცდომა - iconv_open: %s -> %s\n"
+msgstr "შეცდომა - iconv_open: %s -> UTF-8\n"
 
 #: src/tools/hunspell.cxx:621
 msgid "error - missing HOME variable\n"
@@ -346,6 +346,8 @@ msgid ""
 "  --no-default-personal\n"
 "\t\tdon't use the default personal dictionary\n"
 msgstr ""
+"  --no-default-personal\n"
+"\t\tარ მოხდეს ნაგულისხმევი პირადი ლექსიკონის გამოყენება\n"
 
 #: src/tools/hunspell.cxx:1973
 msgid "  -r\t\twarn of the potential mistakes (rare words)\n"
@@ -370,31 +372,34 @@ msgstr "  -t\t\tTeX/LaTeX შეყვანის ფაილის ფორ�
 #: src/tools/hunspell.cxx:1981
 msgid "  --trace\treport how each input word was decided\n"
 msgstr ""
+"  --trace\tანგარიში, როგორ მოხდა თითოეული შეყვანილი სიტყვის გადაწყვეტა\n"
 
 #: src/tools/hunspell.cxx:1983
-#, fuzzy
-#| msgid "  -L\t\tprint lines with misspelled words\n"
 msgid "  -u\t\tprint the line number, misspelled word and first suggestion\n"
 msgstr ""
-"  -L\t\tმართლწერის შეცდომის მქონე სიტყვების შემცველი ხაზების გამოტანა\n"
+"  -u\t\tხაზის ნომრის, მართლწერის შეცდომის მქონე სიტყვის და პირველი "
+"მინიშნების გამოტანა\n"
 
 #: src/tools/hunspell.cxx:1986
 msgid ""
 "  -U\t\tprint the input text with each misspelled word replaced by its\n"
 "\t\tfirst suggestion\n"
 msgstr ""
+"  -U\t\tშეყვანილი ტექსტის გამოტანა თითოეული მართლწერის შეცდომის მქონე "
+"სიტყვით,\n"
+"\t\tრომელიც პირველი რჩევით იქნება ჩანაცვლებული\n"
 
 #: src/tools/hunspell.cxx:1989
 msgid "  -u2\t\tprint the replacements that -U would make, as a sed script\n"
 msgstr ""
+"  -u2\t\tჩანაცვლებების გამოტანა, რომელსაც -U იზამდა sed-ი სკრიპტის სახით\n"
 
 #: src/tools/hunspell.cxx:1992
-#, fuzzy
-#| msgid "  -L\t\tprint lines with misspelled words\n"
 msgid ""
 "  -u3\t\tprint the file name and line number with each misspelled word\n"
 msgstr ""
-"  -L\t\tმართლწერის შეცდომის მქონე სიტყვების შემცველი ხაზების გამოტანა\n"
+"  -u3\t\tფაილის სახელისა და ხაზის ნომრის გამოტანა თითოეული მართლწერის "
+"შეცდომის შემცველი სიტყვისთვის\n"
 
 #: src/tools/hunspell.cxx:1994
 msgid "  -v, --version\tprint version number\n"
@@ -462,14 +467,6 @@ msgid "Bug reports: http://hunspell.github.io/\n"
 msgstr "შეცდომის ანგარიშები: http://hunspell.github.io/\n"
 
 #: src/tools/hunspell.cxx:2026
-#, fuzzy
-#| msgid ""
-#| "\n"
-#| "Copyright (C) 2002-2014 László Németh. License: MPL/GPL/LGPL.\n"
-#| "\n"
-#| "Based on OpenOffice.org's Myspell library.\n"
-#| "Myspell's copyright (C) Kevin Hendricks, 2001-2002, License: BSD.\n"
-#| "\n"
 msgid ""
 "\n"
 "Copyright (C) 2002-2022 László Németh. License: MPL/GPL/LGPL.\n"
@@ -479,7 +476,7 @@ msgid ""
 "\n"
 msgstr ""
 "\n"
-"ყველა უფლება დაცულია (C) 2002-2014 László Németh. ლიცენზია: MPL/GPL/LGPL.\n"
+"ყველა უფლება დაცულია (C) 2002-2022 László Németh. ლიცენზია: MPL/GPL/LGPL.\n"
 "\n"
 "ეყრდნობა OpenOffice.org-ის Myspell ბიბლიოთეკას.\n"
 "Myspell-ის საავტორო უფლებები (C) Kevin Hendricks, 2001-2002, License: BSD.\n"
