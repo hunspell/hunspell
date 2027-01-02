@@ -526,7 +526,8 @@ std::vector<std::string> HunspellImpl::greek_caps_forms(const std::string& word,
   mkallsmall2(small, small_utf);
   const std::string unchanged(small);
   greek_final_sigma(small, small_utf);
-  greek_chars(small, chars);
+  if (!greek_chars(small, chars))
+    return forms;
 
   std::vector<std::string> small_forms;
   if (small != unchanged)
