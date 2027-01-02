@@ -257,7 +257,7 @@ bool Hunzip::getline(std::string& dest) {
   if (right) {
     size_t prev_len = strlen(line);
     size_t n = right + 1;
-    if (prev_len < n || l + n >= BUFSIZE) {
+    if (prev_len < n || l + n > BUFSIZE) {
       fail(MSG_FORMAT, filename);
       return false;
     }

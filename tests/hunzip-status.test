@@ -44,6 +44,10 @@ must_restore full-block
 # a compressed block and a decompressed one end at the same code
 awk 'BEGIN { for (i = 0; i < 600000; i++) printf "ab" }' >"$WORK/both-blocks"
 must_restore both-blocks
+# the longest line that hzip reads in one piece ends like the line before it
+awk 'BEGIN { print "xyzzy"; for (i = 0; i < 65529; i++) printf "q"; print "xyzzy" }' \
+    >"$WORK/long-line"
+must_restore long-line
 
 must_fail "a missing file" "$WORK/missing.hz"
 must_fail "a file in another format" "$WORK/words"
