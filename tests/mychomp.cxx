@@ -1,6 +1,7 @@
-// mychomp strips a trailing CR, LF or CRLF. It must not strip a CR that
-// is merely the penultimate character: "a\rX" has no line ending, so the
-// final X is part of the line and has to survive.
+// mychomp strips every trailing CR and LF: after getline has taken the LF
+// off a CR CR LF ending, the word still ends in two CRs and both must go.
+// It must not strip a CR that is merely the penultimate character: "a\rX"
+// has no line ending, so the final X is part of the line and has to survive.
 #include <cstdio>
 #include <string>
 #include "../src/hunspell/csutil.hxx"
@@ -23,7 +24,8 @@ int main() {
   check("CRLF", "a\r\n", "a");
   check("LF", "a\n", "a");
   check("CR", "ab\r", "ab");
-  check("double CR", "a\r\r", "a\r");
+  check("double CR", "a\r\r", "a");
+  check("CR CR LF", "a\r\r\n", "a");
   check("no ending", "abc", "abc");
   check("only CRLF", "\r\n", "");
   return failures ? 1 : 0;

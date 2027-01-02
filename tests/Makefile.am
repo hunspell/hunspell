@@ -4,7 +4,7 @@ SUBDIRS = suggestiontest
 
 AM_CPPFLAGS = -I$(top_srcdir)/src/hunspell -I$(top_builddir)/src/hunspell $(HUNSPELL_STATIC_DEFINE)
 
-check_PROGRAMS = gh1032 gh1058 gh1155 gh1174 gh1055 gh616_api ngsuggest_add utf8_surrogate
+check_PROGRAMS = gh1032 gh1058 gh1155 gh1174 gh1055 gh616_api ngsuggest_add utf8_surrogate mychomp
 gh1032_SOURCES = gh1032.cxx
 gh1032_LDADD = $(top_builddir)/src/hunspell/libhunspell-1.7.la
 gh1058_SOURCES = gh1058.cxx
@@ -21,6 +21,8 @@ ngsuggest_add_SOURCES = ngsuggest_add.cxx
 ngsuggest_add_LDADD = $(top_builddir)/src/hunspell/libhunspell-1.7.la
 utf8_surrogate_SOURCES = utf8_surrogate.cxx
 utf8_surrogate_LDADD = $(top_builddir)/src/hunspell/libhunspell-1.7.la
+mychomp_SOURCES = mychomp.cxx
+mychomp_LDADD = $(top_builddir)/src/hunspell/libhunspell-1.7.la
 
 TEST_EXTENSIONS = .dic
 AM_TESTS_ENVIRONMENT = export HUNSPELL=$(top_builddir)/src/tools/hunspell; \
@@ -189,6 +191,7 @@ ngsuggest_add.test \
 gh1055.test \
 gh616.test \
 utf8_surrogate.test \
+mychomp.test \
 gh1002.dic \
 gh-hunzip-overflow.test \
 hzip-short.test \
@@ -266,6 +269,8 @@ ngsuggest_add2.dic \
 ngsuggest_add.test \
 utf8_surrogate.cxx \
 utf8_surrogate.test \
+mychomp.cxx \
+mychomp.test \
 test.sh \
 affixes.aff \
 affixes.dic \
