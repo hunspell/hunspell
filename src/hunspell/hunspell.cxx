@@ -530,7 +530,7 @@ std::vector<std::string> HunspellImpl::greek_caps_forms(const std::string& word,
 
   std::vector<std::string> small_forms;
   if (small != unchanged)
-    small_forms.push_back(small);
+    small_forms.push_back(std::move(small));
 
   if (std::none_of(chars.begin(), chars.end(), [](w_char c) { return is_greek_accented(c); })) {
     // the accent is on one of the last three syllables

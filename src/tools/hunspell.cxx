@@ -808,7 +808,9 @@ static std::vector<std::string> suggest_token(TextParser* parser, Hunspell* pMS,
   };
   const size_t whole = token.size();
   trim_token(parser, token, needed(false) ? lead.inner : lead.all, needed(true) ? trail.inner : trail.all);
-  return token.size() == whole ? wlst : suggest();
+  if (token.size() == whole)
+    return wlst;
+  return suggest();
 }
 
 static bool is_zipped_odf(TextParser* parser, const char* extension) {
