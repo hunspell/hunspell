@@ -361,7 +361,8 @@ TextParser* get_parser(int format, const char* extension, Hunspell* pMS) {
           // h and l are single bytes, so the combined code fits in 16 bits.
           unsigned short idx = w.empty() ? 0 : static_cast<unsigned short>((w[0].h << 8) + w[0].l);
           if (unicodeisalpha(idx) ||
-              std::binary_search(wordchars_utf16, wordchars_utf16 + wordchars_utf16_len, idx)) {
+              (wordchars_utf16 &&
+               std::binary_search(wordchars_utf16, wordchars_utf16 + wordchars_utf16_len, idx))) {
             *pletters = (char)i;
             pletters++;
           }
