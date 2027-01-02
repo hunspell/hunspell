@@ -201,6 +201,7 @@ url-markup.test \
 bare-ampersand.test \
 pipe-add-encoding.test \
 privdic-home.test \
+privdic-write-error.test \
 iconvdash.test \
 gh1086.test \
 gh1018.test \
@@ -881,6 +882,7 @@ url-markup.test \
 bare-ampersand.test \
 pipe-add-encoding.test \
 privdic-home.test \
+privdic-write-error.test \
 iconvdash.aff \
 iconvdash.dic \
 iconvdash.test \
