@@ -1901,12 +1901,18 @@ void interactive_interface(Hunspell** pMS, char* filename, int format) {
       fwrite(line.data(), 1, line.size(), tempfile);
     }
   }
+  const bool read_failed = ferror(text) != 0;
   fclose(text);
 
   bool saved = true;
   if (modified) {
-    // opening the document for writing empties it, so check the temporary file first
-    if (fflush(tempfile) != 0 || ferror(tempfile) || fseek(tempfile, 0, SEEK_SET) != 0) {
+    // opening the document for writing empties it, so check both files first
+    if (read_failed) {
+      saved = false;
+      endwin();
+      fprintf(stderr, gettext("Can't read all of the document, %s is not changed.\n"),
+              odffilename ? odffilename : filename);
+    } else if (fflush(tempfile) != 0 || ferror(tempfile) || fseek(tempfile, 0, SEEK_SET) != 0) {
       saved = false;
       endwin();
       fprintf(stderr, gettext("Can't write the temporary file, %s is not changed.\n"),
