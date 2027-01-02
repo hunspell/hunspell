@@ -177,23 +177,25 @@ int Hunzip::getbuf() {
       fin.read(in, BUFSIZE);
       inbits = int(fin.gcount() << 3);
     }
-    for (; inc < inbits; inc++) {
+    while (inc < inbits) {
       int b = (in[inc >> 3] & (1 << (7 - (inc & 7)))) ? 1 : 0;
-      int oldp = p;
+      inc++;
       p = dec[p].v[b];
-      if (p == 0) {
-        if (oldp == lastbit) {
-          fin.close();
-          // add last odd byte
-          if (dec[lastbit].c[0])
-            out[o++] = dec[lastbit].c[1];
-          return o;
-        }
-        out[o++] = dec[oldp].c[0];
-        out[o++] = dec[oldp].c[1];
+      if (p == 0)  // no such code
+        return fail(MSG_FORMAT, filename);
+      if (p == lastbit) {
+        fin.close();
+        // add last odd byte
+        if (dec[lastbit].c[0])
+          out[o++] = dec[lastbit].c[1];
+        return o;
+      }
+      if (dec[p].v[0] == 0 && dec[p].v[1] == 0) {
+        out[o++] = dec[p].c[0];
+        out[o++] = dec[p].c[1];
         if (o >= BUFSIZE)
           return o;
-        p = dec[p].v[b];
+        p = 0;
       }
     }
     inc = 0;

@@ -1,5 +1,6 @@
 #!/bin/sh
-# hunzip fails for a file that it can't decompress, and restores a file of one byte or less.
+# hunzip fails for a file that it can't decompress, and restores the files that hzip writes, also
+# when they reach the 64 KiB limits.
 DIR="$(dirname "$0")"
 SRCDIR="$(cd "$DIR" && pwd)"
 HZIP="${HZIP:-$SRCDIR/../src/tools/hzip}"
@@ -36,6 +37,13 @@ must_restore empty
 must_restore letter
 must_restore newline
 must_restore words
+
+# the compressed data fills one 64 KiB block exactly
+awk 'BEGIN { for (i = 0; i < 524287; i++) printf "ab" }' >"$WORK/full-block"
+must_restore full-block
+# a compressed block and a decompressed one end at the same code
+awk 'BEGIN { for (i = 0; i < 600000; i++) printf "ab" }' >"$WORK/both-blocks"
+must_restore both-blocks
 
 must_fail "a missing file" "$WORK/missing.hz"
 must_fail "a file in another format" "$WORK/words"
