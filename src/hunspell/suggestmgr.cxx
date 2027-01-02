@@ -1893,7 +1893,7 @@ int SuggestMgr::checkword(const std::string& word,
       return 0;
 
     if (rv) {  // XXX obsolote
-      if ((pAMgr->get_compoundflag()) &&
+      if (rv->astr && pAMgr->get_compoundflag() &&
           has_flag(rv, pAMgr->get_compoundflag()))
         return 2 + nosuffix;
       return 1;
