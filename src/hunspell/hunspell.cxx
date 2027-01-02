@@ -2011,7 +2011,8 @@ void HunspellImpl::cat_result(std::string& result, const std::string& st) {
   if (!st.empty()) {
     if (!result.empty())
       result.append("\n");
-    result.append(st);
+    // append only up to the ceiling, however large st is
+    result.append(st, 0, MAXMORPHRESULT + 1 - result.size());
   }
 }
 
