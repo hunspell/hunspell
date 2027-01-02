@@ -84,6 +84,19 @@ AS_IF([test "x$enable_werror" != xno], [
 	CXXFLAGS="$CXXFLAGS -Wall -Wextra -Wconversion -Werror"
 ])
 
+AC_ARG_ENABLE([bounds-checks],
+	[AS_HELP_STRING([--disable-bounds-checks],[do not check the bounds of strings and vectors at run time])],
+	[],
+	[enable_bounds_checks=yes]
+)
+# Let the C++ standard library stop the program at an access outside of a string,
+# vector or array, instead of reading or writing other memory. The macros are for
+# libstdc++, libc++ and MSVC, and older versions ignore them. CPPFLAGS comes last
+# so that the user can choose another mode.
+AS_IF([test "x$enable_bounds_checks" != xno], [
+	CPPFLAGS="-D_GLIBCXX_ASSERTIONS -D_LIBCPP_HARDENING_MODE=_LIBCPP_HARDENING_MODE_FAST -D_MSVC_STL_HARDENING=1 $CPPFLAGS"
+])
+
 AC_ARG_WITH(warnings,[  --with-warnings         compile with warning messages],[
 	AC_DEFINE(HUNSPELL_WARNING_ON,1,"Define if you need warning messages")
 	CPPFLAGS="$CPPFLAGS -DHUNSPELL_WARNING_ON"
