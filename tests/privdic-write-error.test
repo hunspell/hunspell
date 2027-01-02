@@ -1,0 +1,31 @@
+#!/bin/sh
+# When the personal dictionary cannot be written completely, '#' of the pipe interface reports it,
+# and the next word saved is not joined to the line that was cut off.
+case $(uname -s) in MINGW*|MSYS*|CYGWIN*) exit 77 ;; esac
+(trap '' XFSZ && ulimit -f 1) 2>/dev/null || exit 77
+DIR="$(dirname "$0")"
+HUNSPELL="${HUNSPELL:-$DIR/../src/tools/hunspell}"
+LIBTOOL="${LIBTOOL:-$DIR/../libtool}"
+export LC_ALL=C
+work=$(mktemp -d "${TMPDIR:-/tmp}/privdic.XXXXXX")
+# save the word $1 and print the error messages
+save() {
+    printf '*%s\n#\n' "$1" |
+        HOME="$work" $LIBTOOL --mode=execute "$HUNSPELL" -d "$DIR/base" -a 2>&1 >/dev/null
+}
+long=$(printf '%1200s' '' | tr ' ' x)
+first=$(save Kowalski)
+# the file size limit, 512 or 1024 bytes, stands in for a full disk
+limited=$(trap '' XFSZ; ulimit -f 1; save "$long")
+last=$(save Nowak)
+words=$(grep -v '^x*$' "$work/.hunspell_base")
+rm -f "$work/.hunspell_base"
+rmdir "$work"
+if [ -n "$first" ] || [ "$limited" != "Cannot update personal dictionary." ] || [ -n "$last" ] ||
+    [ "$words" != "Kowalski
+Nowak" ]; then
+    echo "FAIL: privdic-write-error first: $first, limited: $limited, last: $last, words: $words"
+    exit 1
+fi
+echo "PASS: privdic-write-error"
+exit 0

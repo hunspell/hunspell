@@ -42,6 +42,7 @@
 #endif
 
 #include <algorithm>
+#include <errno.h>
 #include <stdlib.h>
 #include <stdio.h>
 #include <sstream>
@@ -132,7 +133,6 @@
 
 #ifdef HAVE_ICONV
 #include <iconv.h>
-#include <errno.h>
 char text_conv[MAXLNLEN];
 #endif
 
@@ -554,22 +554,28 @@ bool exist(const char* filename) {
   return false;
 }
 
-int save_privdic(const std::string& filename, const std::string& filename2, std::vector<std::string>& w,
-                 const char* enc) {
+int save_privdic(const std::string& filename, const std::string& filename2,
+                 const std::vector<std::string>& w, const char* enc) {
   FILE* dic = fopen(filename.c_str(), "r");
   if (dic) {
     fclose(dic);
-    dic = fopen(filename.c_str(), "a");
+    dic = fopen(filename.c_str(), "a+");
   } else {
-    dic = fopen(filename2.c_str(), "a");
+    dic = fopen(filename2.c_str(), "a+");
   }
   if (!dic)
     return 0;
-  for (auto& i : w) {
-    i = chenc(i, enc, ui_enc);
-    fprintf(dic, "%s\n", i.c_str());
-  }
-  fclose(dic);
+  // end a line cut off by an earlier failed save, so the first word is not joined to it
+  const bool cut = !w.empty() && fseek(dic, -1, SEEK_END) == 0 && fgetc(dic) != '\n';
+  fseek(dic, 0, SEEK_END);
+  if (cut)
+    fputc('\n', dic);
+  // w is not changed, because the caller keeps it for the next save when this one fails
+  for (const auto& i : w)
+    fprintf(dic, "%s\n", chenc(i, enc, ui_enc).c_str());
+  const bool failed = ferror(dic) != 0;
+  if (fclose(dic) != 0 || failed)
+    return 0;
   return 1;
 }
 
@@ -984,8 +990,11 @@ nextline:
           break;
         }
         case '#': {
-          if (save_dicwords(dicwords, io_enc) < 0)
+          int saved = save_dicwords(dicwords, io_enc);
+          if (saved < 0)
             continue;
+          if (saved == 0)
+            fprintf(stderr, "%s\n", gettext("Cannot update personal dictionary."));
           break;
         }
         case '^': {
@@ -1775,6 +1784,14 @@ ki2:
   return dialogexit;
 }
 
+// perror after leaving the curses screen, where the message would be lost
+void save_error(const char* msg) {
+  const int err = errno;
+  endwin();
+  errno = err;
+  perror(msg);
+}
+
 void interactive_interface(Hunspell** pMS, char* filename, int format) {
   char buf[MAXLNLEN];
   char* odffilename = nullptr;
@@ -1883,25 +1900,33 @@ void interactive_interface(Hunspell** pMS, char* filename, int format) {
   }
   fclose(text);
 
+  bool saved = true;
   if (modified) {
-    rewind(tempfile);
-    text = fopen(filename, "wb");
-    if (text == nullptr)
-      perror(gettext("Can't open outputfile"));
-    else {
+    // opening the document for writing empties it, so check the temporary file first
+    if (fflush(tempfile) != 0 || ferror(tempfile) || fseek(tempfile, 0, SEEK_SET) != 0) {
+      saved = false;
+      endwin();
+      fprintf(stderr, gettext("Can't write the temporary file, %s is not changed.\n"),
+              odffilename ? odffilename : filename);
+    } else if ((text = fopen(filename, "wb")) == nullptr) {
+      saved = false;
+      save_error(gettext("Can't open outputfile"));
+    } else {
       size_t n;
-      while ((n = fread(buf, 1, MAXLNLEN, tempfile)) > 0) {
-        if (fwrite(buf, 1, n, text) != n)
-          perror("write failed");
-      }
-      fclose(text);
-      if (bZippedOdf && odffilename && secure_filename(odffilename)) {
+      while (saved && (n = fread(buf, 1, MAXLNLEN, tempfile)) > 0)
+        saved = fwrite(buf, 1, n, text) == n;
+      if (ferror(tempfile))
+        saved = false;
+      if (fclose(text) != 0)
+        saved = false;
+      if (saved && bZippedOdf && odffilename && secure_filename(odffilename)) {
         std::ostringstream sbuf;
         sbuf << "zip -j \"" << file_operand(odffilename) << "\" \"" << file_operand(filename)
              << "\"";
-        if (system(sbuf.str().c_str()) != 0)
-          perror("write failed");
+        saved = system(sbuf.str().c_str()) == 0;
       }
+      if (!saved)
+        save_error("write failed");
     }
   }
 
@@ -1919,6 +1944,8 @@ void interactive_interface(Hunspell** pMS, char* filename, int format) {
 
   delete parser;
   fclose(tempfile);  // automatically deleted when closed
+  if (!saved)
+    exit(1);
 }
 
 #endif
