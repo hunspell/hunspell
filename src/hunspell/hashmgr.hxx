@@ -75,6 +75,7 @@
 #include <cstdint>
 #include <memory>
 #include <string>
+#include <unordered_map>
 #include <vector>
 
 #include "htypes.hxx"
@@ -111,6 +112,14 @@ class HashMgr {
   bool has_freq;  // is there an fr: field in the dictionary?
   // the entries of tableptr in bucket order, empty until they are needed
   mutable std::vector<struct hentry*> hentries;
+  // bulk-load index, built by load_tables and dropped when it returns:
+  // the tail of each bucket, and for each word the entries of that word
+  // that have no next homonym yet, in bucket order. Without it, adding
+  // a word walks its whole bucket chain, so a dictionary with many
+  // homonyms of one word loads in quadratic time.
+  std::vector<struct hentry*> load_tail;
+  std::unordered_map<std::string, std::vector<struct hentry*>> load_candidates;
+  bool loading = false;
 
  public:
   HashMgr(const char* tpath, const char* apath, const char* key = nullptr);
