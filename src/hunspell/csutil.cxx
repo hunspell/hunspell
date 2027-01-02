@@ -270,13 +270,8 @@ std::string::const_iterator mystrsep(const std::string &str,
 
 // remove cross-platform text line end characters
 void mychomp(std::string& s) {
-  size_t k = s.size();
-  size_t newsize = k;
-  if ((k > 0) && ((s[k - 1] == '\r') || (s[k - 1] == '\n')))
-    --newsize;
-  if ((k > 1) && (s[k - 2] == '\r'))
-    --newsize;
-  s.resize(newsize);
+  while (!s.empty() && (s.back() == '\r' || s.back() == '\n'))
+    s.pop_back();
 }
 
 // break text to lines
