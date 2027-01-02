@@ -3948,7 +3948,7 @@ bool AffixMgr::parse_num(const std::string& line, int* out, FileMgr* af) {
   std::string s;
   if (!parse_string(line, s, af->getlinenum()))
     return false;
-  *out = atoi(s.c_str());
+  *out = saturating_atoi(s.c_str());
   return true;
 }
 
@@ -3964,7 +3964,7 @@ bool AffixMgr::parse_cpdsyllable(const std::string& line, FileMgr* af) {
         break;
       }
       case 1: {
-        cpdmaxsyllable = atoi(std::string(start_piece, iter).c_str());
+        cpdmaxsyllable = saturating_atoi(std::string(start_piece, iter).c_str());
         np++;
         break;
       }
@@ -4017,7 +4017,7 @@ bool AffixMgr::parse_convtable(const std::string& line,
         break;
       }
       case 1: {
-        numrl = atoi(std::string(start_piece, iter).c_str());
+        numrl = saturating_atoi(std::string(start_piece, iter).c_str());
         if (numrl < 1) {
           HUNSPELL_WARNING(stderr, "error: line %d: incorrect entry number\n",
                            af->getlinenum());
@@ -4110,7 +4110,7 @@ bool AffixMgr::parse_phonetable(const std::string& line, FileMgr* af) {
         break;
       }
       case 1: {
-        num = atoi(std::string(start_piece, iter).c_str());
+        num = saturating_atoi(std::string(start_piece, iter).c_str());
         if (num < 1) {
           HUNSPELL_WARNING(stderr, "error: line %d: bad entry number\n",
                            af->getlinenum());
@@ -4202,7 +4202,7 @@ bool AffixMgr::parse_checkcpdtable(const std::string& line, FileMgr* af) {
         break;
       }
       case 1: {
-        numcheckcpd = atoi(std::string(start_piece, iter).c_str());
+        numcheckcpd = saturating_atoi(std::string(start_piece, iter).c_str());
         if (numcheckcpd < 1) {
           HUNSPELL_WARNING(stderr, "error: line %d: bad entry number\n",
                            af->getlinenum());
@@ -4299,7 +4299,7 @@ bool AffixMgr::parse_defcpdtable(const std::string& line, FileMgr* af) {
         break;
       }
       case 1: {
-        numdefcpd = atoi(std::string(start_piece, iter).c_str());
+        numdefcpd = saturating_atoi(std::string(start_piece, iter).c_str());
         if (numdefcpd < 1) {
           HUNSPELL_WARNING(stderr, "error: line %d: bad entry number\n",
                            af->getlinenum());
@@ -4400,7 +4400,7 @@ bool AffixMgr::parse_maptable(const std::string& line, FileMgr* af) {
         break;
       }
       case 1: {
-        nummap = atoi(std::string(start_piece, iter).c_str());
+        nummap = saturating_atoi(std::string(start_piece, iter).c_str());
         if (nummap < 1) {
           HUNSPELL_WARNING(stderr, "error: line %d: bad entry number\n",
                            af->getlinenum());
@@ -4505,7 +4505,7 @@ bool AffixMgr::parse_breaktable(const std::string& line, FileMgr* af) {
         break;
       }
       case 1: {
-        numbreak = atoi(std::string(start_piece, iter).c_str());
+        numbreak = saturating_atoi(std::string(start_piece, iter).c_str());
         if (numbreak < 0) {
           HUNSPELL_WARNING(stderr, "error: line %d: bad entry number\n",
                            af->getlinenum());
@@ -4715,7 +4715,7 @@ bool AffixMgr::parse_affix(const std::string& line,
       // piece 4 - is number of affentries
       case 3: {
         np++;
-        numents = atoi(std::string(start_piece, iter).c_str());
+        numents = saturating_atoi(std::string(start_piece, iter).c_str());
         if ((numents <= 0) || ((std::numeric_limits<size_t>::max() /
                                 sizeof(AffEntry)) < static_cast<size_t>(numents))) {
           std::string err = pHMgr->encode_flag(aflag);
@@ -4839,7 +4839,7 @@ bool AffixMgr::parse_affix(const std::string& line,
 
             size_t len;
             if (pHMgr->is_aliasf()) {
-              int index = atoi(dash_str.c_str());
+              int index = saturating_atoi(dash_str.c_str());
               len = pHMgr->get_aliasf(index, &(entry->contclass), af);
               if (!len)
                 HUNSPELL_WARNING(stderr,
@@ -4915,7 +4915,7 @@ bool AffixMgr::parse_affix(const std::string& line,
           std::string chunk(start_piece, iter);
           np++;
           if (pHMgr->is_aliasm()) {
-            int index = atoi(chunk.c_str());
+            int index = saturating_atoi(chunk.c_str());
             entry->morphcode = pHMgr->get_aliasm(index);
           } else {
             if (complexprefixes) {  // XXX - fix me for morph. gen.

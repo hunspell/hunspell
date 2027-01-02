@@ -56,6 +56,7 @@ ph2.dic \
 flag.dic \
 flaglong.dic \
 flagnum.dic \
+flagnum_overflow.dic \
 flagutf8.dic \
 slash.dic \
 forbiddenword.dic \
@@ -63,6 +64,7 @@ nosuggest.dic \
 alias.dic \
 alias2.dic \
 alias3.dic \
+alias_overflow.dic \
 breakdefault.dic \
 break.dic \
 needaffix.dic \
@@ -367,6 +369,10 @@ alias3.aff \
 alias3.dic \
 alias3.good \
 alias3.morph \
+alias_overflow.aff \
+alias_overflow.dic \
+alias_overflow.good \
+alias_overflow.wrong \
 break.aff \
 break.dic \
 break.good \
@@ -601,6 +607,10 @@ flaglong.good \
 flagnum.aff \
 flagnum.dic \
 flagnum.good \
+flagnum_overflow.aff \
+flagnum_overflow.dic \
+flagnum_overflow.good \
+flagnum_overflow.wrong \
 flag.aff \
 flag.dic \
 flag.good \
