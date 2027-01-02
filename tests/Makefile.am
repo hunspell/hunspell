@@ -206,6 +206,7 @@ gh1044.test \
 gh646.test \
 gh910.test \
 gh686.test \
+latin1_entities.test \
 gh220.test \
 gh688.test \
 latexparser.test \
@@ -929,6 +930,10 @@ gh686.aff \
 gh686.dic \
 gh686.txt \
 gh686.html \
+latin1_entities.test \
+latin1_entities.aff \
+latin1_entities.dic \
+latin1_entities.html \
 gh220.test \
 gh220.aff \
 gh220.dic \

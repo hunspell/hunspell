@@ -83,6 +83,8 @@ class TextParser {
   std::string get_prevline(int n) const;
   virtual bool next_token(std::string&);
   virtual std::string get_word(const std::string &tok);
+  // replace the Latin-1 character entities of a token with UTF-8 characters
+  static void decode_latin1(std::string& word);
   virtual int change_token(const char* word);
   void skip_replacement();
   bool trim_token(const std::string& lead, const std::string& trail);

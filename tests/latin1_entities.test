@@ -1,0 +1,19 @@
+#!/bin/sh
+# Latin-1 character entities are letters of the word they stand in, both in the
+# UTF-8 and in an 8-bit input encoding
+DIR="$(dirname "$0")"
+HUNSPELL="${HUNSPELL:-$DIR/../src/tools/hunspell}"
+LIBTOOL="${LIBTOOL:-$DIR/../libtool}"
+CR=$(printf "\r")
+expected='caf&egrave;
+M&ouml;nchen'
+for enc in UTF-8 ISO8859-1; do
+    out=$($LIBTOOL --mode=execute "$HUNSPELL" -i $enc -d "$DIR/latin1_entities" -H -l "$DIR/latin1_entities.html" 2>&1 | tr -d "$CR")
+    if [ "$out" != "$expected" ]; then
+        echo "FAIL: latin1_entities $enc input, got:"
+        echo "$out"
+        exit 1
+    fi
+done
+echo "PASS: latin1_entities"
+exit 0
